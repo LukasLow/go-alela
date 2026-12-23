@@ -256,6 +256,22 @@ func TestAppContract(t *testing.T){ tests.CheckFile(t,alela.Handler(),"expectati
 			}
 		})
 	}
+	run("check-missing", "", func(t *testing.T, p Project) {
+		must(t, build.CheckBundle(t.Context(), p.Dir))
+		for _, path := range []string{"alela/bundle.go", "alela/zz_output"} {
+			t.Run(path, func(t *testing.T) {
+				q := s.Project(t, "")
+				target := q.Path(path)
+				must(t, os.RemoveAll(target))
+				if err := build.CheckBundle(t.Context(), q.Dir); err == nil || !strings.Contains(err.Error(), "stale") {
+					t.Fatalf("missing output accepted or wrong diagnostic: %v", err)
+				}
+				if _, err := os.Lstat(target); !os.IsNotExist(err) {
+					t.Fatalf("check recreated %s: %v", path, err)
+				}
+			})
+		}
+	})
 	run("dev", "dev", devProbe)
 	run("not-executable", "not-executable", func(t *testing.T, p Project) {
 		expectRejection(t, p, "main", "check", "--strict")

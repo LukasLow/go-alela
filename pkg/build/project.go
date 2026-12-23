@@ -144,6 +144,16 @@ func Bundle(ctx context.Context, root string) error {
 
 // Bundle refreshes the project using previously compiled views when their inputs match.
 func (cache *ViewCache) Bundle(ctx context.Context, root string) error {
+	return cache.bundle(ctx, root, false)
+}
+
+// CheckBundle compares a freshly generated application with its published
+// sources without replacing the facade, registry or ownership manifest.
+func CheckBundle(ctx context.Context, root string) error {
+	return (*ViewCache)(nil).bundle(ctx, root, true)
+}
+
+func (cache *ViewCache) bundle(ctx context.Context, root string, checkOnly bool) error {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return err
@@ -190,7 +200,7 @@ func (cache *ViewCache) Bundle(ctx context.Context, root string) error {
 		if err != nil {
 			return err
 		}
-		return publishProject(ctx, root, out, facade)
+		return publishProject(ctx, root, out, facade, checkOnly)
 	})
 }
 
@@ -256,7 +266,7 @@ func declarations(dir, authored, module string) error {
 	})
 }
 
-func publishProject(ctx context.Context, root, out string, facade []byte) error {
+func publishProject(ctx context.Context, root, out string, facade []byte, checkOnly bool) error {
 	base := filepath.Join(root, "alela")
 	dest := filepath.Join(base, "zz_output")
 	bundle := filepath.Join(base, "bundle.go")
@@ -292,6 +302,14 @@ func publishProject(ctx context.Context, root, out string, facade []byte) error 
 		unchanged = bytes.Equal(inventory, current)
 	} else if !os.IsNotExist(e) {
 		return e
+	}
+	if checkOnly {
+		if _, err := os.Lstat(bundle); !unchanged || os.IsNotExist(err) {
+			return fmt.Errorf("stale generated Alela output, run alela bundle %s", root)
+		} else if err != nil {
+			return err
+		}
+		return nil
 	}
 	stage, e := os.MkdirTemp(base, ".bundle-*")
 	if e != nil {
@@ -330,14 +348,6 @@ func publishProject(ctx context.Context, root, out string, facade []byte) error 
 }
 
 func validateSites(sites []routes.Site) error {
-	for _, site := range sites {
-		for _, route := range site.Routes {
-			first, _, _ := strings.Cut(strings.TrimPrefix(route.Path, "/"), "/")
-			if first == "static" || first == "_alela" {
-				return fmt.Errorf("route %s uses a reserved asset path: %s", route.File, route.Path)
-			}
-		}
-	}
 	_, err := routes.New(sites, func(routes.Site, routes.Route) http.Handler { return http.NotFoundHandler() })
 	return err
 }

@@ -2,6 +2,10 @@
 
 Reviewed the local perf/optimizer-2 tree based on 470ac2b, including uncommitted and new files. Scope is the Go framework, CLI and framework examples. This is a review snapshot. Checkboxes track work that still needs implementation and regression tests.
 
+## Follow-up verification
+
+The checklist below records the original review. See the [executable case map](../tests/README.md) for the corresponding regressions. Use `go test -count=1 -race ./...` on the current checkout. The tests cover the original reproductions, with additional checks for missing generated files. They do not certify every item in the wider review. Remaining work includes Windows process draining, simultaneous bundle writers, long-lived connections during restarts, browser lifecycle tests and the proposed layout features.
+
 ## Joint assessment
 
 Astra Medium and Neon High reviewed Alela. Both consider local prototyping viable. Hold an unrestricted production release of the new layout until the checks below and the [additional Neon findings](neon.md) are addressed. The original layout has broader example coverage, with shared routing and audit issues still open. Neon could see the preliminary checklist, so overlapping items are corroborations rather than a blind second review.

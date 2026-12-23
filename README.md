@@ -26,11 +26,11 @@ make build
 .bin/alela dev /tmp/my-workspace
 ```
 
-This creates a small dashboard, a JSON status endpoint and a Go module with a local replacement for this checkout. Set `ALELA_SOURCE` to the checkout if the CLI cannot locate it. Update the replacement when moving the project. Use an empty target directory.
+This creates a small dashboard, a JSON status endpoint and a Go module. When a framework checkout is available, init uses a local replacement. Set `ALELA_SOURCE` to select the checkout explicitly and update the replacement if you move it. Without a checkout the installed CLI writes its bundled Go runtime under `alela/runtime` and uses a relative replacement. Use an empty target directory.
 
 Edit `alela/routes/www/+page.alela` and `alela/static/www/style.css`. The declaration `GET status.Show` in `alela/routes/www/api/v1/status/+api.alela` binds a standard HTTP handler in `pkg/status`. Each additional route line binds a different method. Use one directory per site under `alela/routes`. With multiple sites, provide `alela/sites/<site>.json` with explicit hosts for each. The current server listens on one address. The www and app sites inherit public static files and components from their respective `+shared` directories, with local files taking precedence. Keep private data outside these directories.
 
-`alela bundle DIR` refreshes the generated `alela/bundle.go` and `alela/zz_output`. Keep both together for plain `go build .`. The build, dev, check and run commands refresh them automatically. During dev a bounded in-memory cache reuses unchanged view code. A manifest protects locally changed outputs from replacement. A dirty generated directory requires moving your changes aside before regeneration. Use one bundler at a time.
+`alela bundle DIR` refreshes the generated `alela/bundle.go` and `alela/zz_output`. Keep both together for plain `go build .`. Build, dev, ordinary check and run refresh them automatically. Strict check compares generated sources without publishing changes. Run `alela bundle DIR` to reconcile stale output before CI. During dev a bounded in-memory cache reuses unchanged view code. A manifest protects locally changed outputs from replacement. A dirty generated directory requires moving your changes aside before regeneration. Use one bundler at a time.
 
 ## Quick start with the original layout
 

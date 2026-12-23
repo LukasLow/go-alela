@@ -64,6 +64,10 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 			if route.Method == "" || !strings.HasPrefix(route.Path, "/") {
 				return nil, fmt.Errorf("invalid method or path for %s", route.File)
 			}
+			first, _, _ := strings.Cut(strings.TrimPrefix(route.Path, "/"), "/")
+			if first == "static" || first == "_alela" {
+				return nil, fmt.Errorf("route %s uses a reserved asset path: %s", route.File, route.Path)
+			}
 			pattern := route.Method + " " + route.Path
 			if err := register(mux, pattern, handler); err != nil {
 				return nil, fmt.Errorf("%s: %w", route.File, err)

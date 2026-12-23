@@ -1,6 +1,6 @@
 # Alela contract tests
 
-Run from the repository root. The review cases assert the desired behavior and currently fail on the reviewed tree. They participate in normal Go test discovery. Fix the underlying behavior before marking a finding resolved. A single issue can affect several HTTP requests.
+Run from the repository root. The review cases started red on the original review snapshot. They participate in normal Go test discovery. Keep their assertions enabled when changing behavior. A single issue can affect several HTTP requests.
 
 ```sh
 go test -count=1 -short ./tests
@@ -62,7 +62,7 @@ See the [joint review](../.todo/README.md) and [Neon follow-up](../.todo/neon.md
 | Watcher and restart | dev/root-edit, dev/graceful-drain |
 | Site package names and embedded Go sources | site-main, site-public |
 | Authored paths and site IDs | route-sources, strict-location |
-| Generated file ownership and drift | facade-ownership, generated-ownership, check-drift |
+| Generated file ownership and drift | facade-ownership, generated-ownership, check-drift, check-missing |
 | Security of mounted handlers | public-handler, TestSecurityHeaders |
 | Authored source scanning | audit-main.go, audit-pkg-status-status.go, audit-internal-test-key.go, audit-alela-external-demo-client.js |
 | Component isolation and collisions | shared-folder, flat-to-folder, folder-to-flat, normalized-component |
@@ -74,6 +74,6 @@ See the [joint review](../.todo/README.md) and [Neon follow-up](../.todo/neon.md
 | Enhanced forms | TestLiveForm |
 | Installed CLI source lookup | relocated-init |
 
-Some red cases propose contracts that still need a product decision. They ask for handler validation during bundling, read-only strict drift detection, standalone initialization outside the checkout, and default text forms compatible with Go form parsing. A separate CI command or an explicit source configuration could change those expectations.
+The suite requires handler validation during bundling, strict drift detection without publishing changes, standalone initialization outside the checkout and URL-encoded default text forms. Explicit multipart forms and file uploads retain multipart encoding. Strict mode still executes project build steps such as external Makefiles.
 
 Additional controls cover cold versus incremental output after edits, errors, renames and deletion, multi-host isolation, duplicate methods, SSE framing, and the compiled catalog's page, API and asset requests. Future coverage should exercise concurrent writers, live connections during shutdown, real browser navigation, Windows restarts and cross-site module references. Proposed features such as independent listeners and a multi-host starter remain separate from the defect list.
