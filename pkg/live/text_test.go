@@ -26,6 +26,11 @@ func FuzzRenderText(f *testing.F) {
 		f.Add(v)
 	}
 	f.Fuzz(func(t *testing.T, v string) {
+		var d document
+		d.WriteString("prefix")
+		if err := WriteText(&d, v); err != nil || d.String() != "prefix"+html.EscapeString(v) {
+			t.Fatal("document escaping differs from html.EscapeString")
+		}
 		if RenderText(v) != html.EscapeString(v) {
 			t.Fatal("escaping differs from html.EscapeString")
 		}
