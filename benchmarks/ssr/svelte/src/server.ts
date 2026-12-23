@@ -8,6 +8,22 @@ const products: Product[] = Array.from({ length: 100 }, (_, index) => ({
   price: `${(index % 9) + 1}.00 €`,
 }));
 
+const paired = process.env.PAIRED === "1";
+const css = paired ? await Bun.file("/bench/theme.css").bytes() : null;
+function headers() {
+  if (!paired) return securityHeaders;
+  const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64url");
+  return {
+    "Content-Security-Policy": `default-src 'self'; script-src 'self' 'nonce-${nonce}'; script-src-attr 'none'; style-src 'self' 'nonce-${nonce}'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  };
+}
+
 const securityHeaders = {
   "Content-Security-Policy": "default-src 'self'",
   "X-Content-Type-Options": "nosniff",
@@ -43,11 +59,14 @@ Bun.serve({
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method Not Allowed", { status: 405 });
     }
+    if (css && url.pathname === "/static/theme.css") {
+      return new Response(css, { headers: { ...headers(), "Content-Type": "text/css; charset=utf-8", "Accept-Ranges": "bytes" } });
+    }
     if (url.pathname === "/") {
       return new Response(cached, {
         headers: {
-          ...securityHeaders,
-          "Cache-Control": "public, max-age=60",
+          ...headers(),
+          "Cache-Control": paired ? "private, no-store" : "public, max-age=60",
           "Content-Type": "text/html; charset=utf-8",
         },
       });
@@ -55,7 +74,7 @@ Bun.serve({
     if (url.pathname === "/dyn") {
       return new Response(renderPage(), {
         headers: {
-          ...securityHeaders,
+          ...headers(),
           "Cache-Control": "private, no-store",
           "Content-Type": "text/html; charset=utf-8",
         },

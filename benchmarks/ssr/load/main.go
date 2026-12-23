@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,6 +19,22 @@ func main() {
 		panic("usage: load URL clients seconds")
 	}
 	target := os.Args[1]
+	if os.Args[2] == "probe" {
+		c := http.Client{Timeout: 3 * time.Second}
+		resp, err := c.Get(target)
+		if err != nil {
+			panic(err)
+		}
+		defer resp.Body.Close()
+		data, err := io.ReadAll(resp.Body)
+		if err != nil || resp.StatusCode != 200 {
+			panic("probe failed")
+		}
+		if err = json.NewEncoder(os.Stdout).Encode(map[string]any{"headers": resp.Header, "body": string(data)}); err != nil {
+			panic(err)
+		}
+		return
+	}
 	clients, _ := strconv.Atoi(os.Args[2])
 	seconds, _ := strconv.Atoi(os.Args[3])
 	if clients < 1 || clients > 128 || seconds < 1 || seconds > 30 {
@@ -31,7 +48,7 @@ func main() {
 	}
 	blob, err := io.ReadAll(first.Body)
 	first.Body.Close()
-	if err != nil || first.StatusCode != 200 || bytes.Count(blob, []byte("<article>")) != 100 || !bytes.Contains(blob, []byte("Product 99")) {
+	if err != nil || first.StatusCode != 200 || len(blob) == 0 || (first.Request.URL.Path != "/static/theme.css" && (bytes.Count(blob, []byte("<article>")) != 100 || !bytes.Contains(blob, []byte("Product 99")))) {
 		panic("fixture validation failed")
 	}
 	var ready, done sync.WaitGroup

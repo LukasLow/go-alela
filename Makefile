@@ -14,3 +14,13 @@ examples: build
 editor:
 	go run ./cmd/vsix
 	code --install-extension "$(CURDIR)/alela-go.vsix" --force
+
+.PHONY: test-fast bench bench-paired
+test-fast:
+	go test -count=1 -short ./tests
+
+bench:
+	go test -run '^$$' -bench . -benchmem -count=5 ./benchmarks
+
+bench-paired:
+	python3 benchmarks/paired.py

@@ -1,5 +1,34 @@
 # Alela vs Svelte on Bun
 
+## Paired HTTP cases
+
+Run from the checkout root with Docker, Go and Python 3.10+. No host ports are opened.
+
+```sh
+go test -run '^$' -bench . -benchmem -count=5 ./benchmarks
+python3 benchmarks/paired.py --check
+python3 benchmarks/paired.py --case static --clients 32 --rounds 2 --seconds 2
+python3 benchmarks/paired.py
+```
+
+The Go microbenchmarks isolate protected dispatch, a memory-backed file and response recording. They include recorder allocations. Use the paired run to compare complete HTTP responses. The cases are discovered from `testdata/*/case.json`. Each describes one path, MIME type and cache policy.
+
+| Case | Work per request |
+| --- | --- |
+| static | Deliver identical CSS bytes from memory |
+| cached | Reuse the rendered 100-product page, with fresh HTTP security headers |
+| ssr | Render all 100 products on every request |
+
+The HTML caches are server-side only. Both fixtures send private, no-store to clients. Alela uses its normal middleware. Bun in paired mode generates a fresh nonce and matches the CSP and six additional browser security headers. Before timing, the runner compares those policies, verifies MIME and cache headers, and checks every product and price in order or the entire CSS file. Svelte SSR markers and whitespace account for different HTML lengths. The CSS fixture measures ordinary GET, without ranges. Additional content types need a validator in paired.py and a matching load check in ssr/load.
+
+Each server runs with one CPU and 512 MiB on the same Bun base image. A separate two-CPU Go client shares the server network namespace. The default runs four rounds with alternating order, at one and 32 clients. Every sample gets a one-second warm-up at the measured concurrency followed by four seconds of uncompressed keep-alive traffic. The client checks status and length on every request. Any failed request fails the run. The CSV at `.bin/paired.csv` records counts, errors, payload size, requests per second and p50/p95/p99 in microseconds. Use `--output PATH` to retain another run.
+
+Compare median throughput and tail latency per case and concurrency. Check the spread and rerun on an idle host before drawing conclusions. Container CPU quotas do not reserve dedicated cores. A warm HTML cache, a static file and fresh SSR answer different questions. Svelte runs directly on Bun without SvelteKit or hydration. Framework routing, security internals and runtime behavior still differ.
+
+## Historical measurements
+
+The older scripts below use the original minimal Bun header profile. Do not mix their numbers with paired samples.
+
 [Measurements](results/README.md) · [Raw load samples](results/requests.log) · [Browser metrics](results/lighthouse.json)
 
 The HTTP fixture renders the same 100 product names, prices and article elements.
