@@ -29,7 +29,7 @@ func newRouter()http.Handler{
  sites:=[]routes.Site{
  {{range $i,$site:=.Sites}}{
  ID:{{printf "%q" $site.ID}},Hosts:{{printf "%#v" $site.Hosts}},
- {{if $site.Config}}Config:{{printf "%#v" $site.Config}},{{end}}Static:sub("public/site{{$i}}/static"),Assets:sub("public/site{{$i}}/runtime"),
+ {{if $site.Config}}Config:{{printf "%#v" $site.Config}},{{end}}Static:routes.EmbeddedStatic(public,"public/site{{$i}}/static"),Assets:sub("public/site{{$i}}/runtime"),
  Routes:[]routes.Route{
  {{range $site.Routes}}{Name:{{printf "%q" .Name}},Method:{{printf "%q" .Method}},Kind:{{printf "%q" .Kind}},Path:{{printf "%q" .Path}}},
  {{end}}},

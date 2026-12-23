@@ -1,0 +1,93 @@
+package routes
+
+import (
+	"embed"
+	"io/fs"
+	"mime"
+	"net/http"
+	"path"
+	"strconv"
+	"sync"
+)
+
+// EmbeddedStatic exposes an immutable directory from the application binary.
+// Only ordinary requests for small files are cached. Mutable file systems
+// passed directly to Site.Static retain their normal open-on-request behavior.
+func EmbeddedStatic(files embed.FS, dir string) fs.FS {
+	sub, err := fs.Sub(files, dir)
+	if err != nil {
+		panic(err)
+	}
+	return &embeddedStatic{FS: sub}
+}
+
+type embeddedStatic struct {
+	fs.FS
+	mu    sync.RWMutex
+	files map[string]staticResponse
+	size  int
+}
+
+type staticResponse struct {
+	body         []byte
+	mime, length string
+}
+
+func (s *embeddedStatic) lookup(name string) (staticResponse, bool) {
+	s.mu.RLock()
+	hit, ok := s.files[name]
+	full := len(s.files) >= 256 || s.size >= 4<<20
+	s.mu.RUnlock()
+	if ok || full {
+		return hit, ok
+	}
+	info, err := fs.Stat(s.FS, name)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 {
+		return staticResponse{}, false
+	}
+	body, err := fs.ReadFile(s.FS, name)
+	if err != nil {
+		return staticResponse{}, false
+	}
+	typ := mime.TypeByExtension(path.Ext(name))
+	if typ == "" {
+		typ = http.DetectContentType(body)
+	}
+	hit = staticResponse{body, typ, strconv.Itoa(len(body))}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.files == nil {
+		s.files = make(map[string]staticResponse)
+	}
+	if _, exists := s.files[name]; !exists && len(s.files) < 256 && s.size+len(body) <= 4<<20 {
+		s.files[name] = hit
+		s.size += len(body)
+	}
+	return hit, true
+}
+
+func (s *embeddedStatic) serve(w http.ResponseWriter, r *http.Request, name string) bool {
+	for _, key := range [...]string{"Range", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since"} {
+		if r.Header.Get(key) != "" {
+			return false
+		}
+	}
+	h := w.Header()
+	if h.Get("Content-Encoding") != "" {
+		return false
+	}
+	file, ok := s.lookup(name)
+	if !ok {
+		return false
+	}
+	if _, set := h["Content-Type"]; !set {
+		h.Set("Content-Type", file.mime)
+	}
+	h.Set("Accept-Ranges", "bytes")
+	h.Set("Content-Length", file.length)
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodGet {
+		_, _ = w.Write(file.body)
+	}
+	return true
+}

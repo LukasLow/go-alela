@@ -82,7 +82,11 @@ func scopeCSS(s, scope string) (string, error) {
 		}
 		var err error
 		if at := strings.TrimSpace(head); strings.HasPrefix(at, "@") {
-			switch strings.ToLower(strings.Fields(at)[0]) {
+			end := strings.IndexAny(at, " \t\r\n\f(/")
+			if end >= 0 {
+				at = at[:end]
+			}
+			switch strings.ToLower(at) {
 			case "@media", "@supports", "@layer", "@container", "@scope", "@starting-style":
 				body, err = scopeCSS(body, scope)
 			}

@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"testing"
 	"testing/fstest"
+
+	"github.com/LukasLow/go-alela/pkg/completeness"
 )
 
 func TestCompressedWASM(t *testing.T) {
@@ -46,6 +48,60 @@ func TestCompressedWASM(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestRootStaticAssetMethodPrecedence(t *testing.T) {
+	h, err := newSiteHandler(Site{
+		Config: &completeness.Config{},
+		Static: fstest.MapFS{"robots.txt": {Data: []byte("asset")}},
+		Routes: []Route{
+			{Kind: "api", Method: http.MethodHead, Path: "/{slug}"},
+			{Kind: "api", Method: http.MethodPatch, Path: "/{slug}"},
+		},
+	}, func(_ Site, route Route) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Route", route.Method+" "+r.PathValue("slug"))
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		method, body, route, allow string
+		status                     int
+	}{
+		{http.MethodGet, "asset", "", "", 200},
+		{http.MethodHead, "", "", "", 200},
+		{http.MethodPatch, "", "PATCH robots.txt", "", 200},
+		{http.MethodPost, "Method Not Allowed\n", "", "GET, HEAD, PATCH", 405},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(tc.method, "/robots.txt", nil))
+		if w.Code != tc.status || w.Body.String() != tc.body || w.Header().Get("X-Route") != tc.route || w.Header().Get("Allow") != tc.allow {
+			t.Errorf("%s: status = %d, body = %q, headers = %v", tc.method, w.Code, w.Body, w.Header())
+		}
+	}
+}
+
+func TestWASMEncodingPreferences(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		values         []string
+		gzip, identity int
+	}{
+		{"repeated header", []string{"br", "GZip;Q=0.25"}, 250, -1},
+		{"wildcard", []string{"*;q=0.1"}, 100, -1},
+		{"explicit exclusion", []string{"*", "gzip;q=0"}, 0, -1},
+		{"identity preferred", []string{"gzip;q=0.5, identity;q=1"}, 500, 1000},
+		{"all excluded", []string{"*;q=0"}, 0, 0},
+		{"malformed quality", []string{"gzip;q=1.1"}, 0, -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if gzip, identity := wasmEncodingQualities(tc.values); gzip != tc.gzip || identity != tc.identity {
+				t.Fatalf("qualities = %d, %d; want %d, %d", gzip, identity, tc.gzip, tc.identity)
+			}
+		})
 	}
 }
 

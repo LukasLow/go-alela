@@ -1,23 +1,21 @@
 package benchmarks
 
 import (
+	"embed"
 	"net/http/httptest"
-	"os"
 	"testing"
-	"testing/fstest"
 
 	"github.com/LukasLow/go-alela/pkg/routes"
 	"github.com/LukasLow/go-alela/pkg/security"
 )
 
+//go:embed ssr/go/static/*
+var public embed.FS
+
 // Measure dispatch with real static assets and a controlled response writer.
 // Compiled SSR is measured by paired.py, never simulated by this benchmark.
 func BenchmarkHTTP(b *testing.B) {
-	css, err := os.ReadFile("ssr/go/static/theme.css")
-	if err != nil {
-		b.Fatal(err)
-	}
-	h, err := routes.New([]routes.Site{{ID: "www", Hosts: []string{"example.test"}, Static: fstest.MapFS{"theme.css": &fstest.MapFile{Data: css}}}}, nil)
+	h, err := routes.New([]routes.Site{{ID: "www", Hosts: []string{"example.test"}, Static: routes.EmbeddedStatic(public, "ssr/go/static")}}, nil)
 	if err != nil {
 		b.Fatal(err)
 	}

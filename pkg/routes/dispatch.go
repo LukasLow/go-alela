@@ -44,6 +44,7 @@ func New(sites []Site, resolve func(Site, Route) http.Handler) (http.Handler, er
 
 func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Handler, error) {
 	mux := http.NewServeMux()
+	exact := http.NewServeMux()
 	var fallback http.Handler
 	for _, route := range site.Routes {
 		if resolve == nil {
@@ -63,8 +64,14 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 			if route.Method == "" || !strings.HasPrefix(route.Path, "/") {
 				return nil, fmt.Errorf("invalid method or path for %s", route.File)
 			}
-			if err := register(mux, route.Method+" "+route.Path, handler); err != nil {
+			pattern := route.Method + " " + route.Path
+			if err := register(mux, pattern, handler); err != nil {
 				return nil, fmt.Errorf("%s: %w", route.File, err)
+			}
+			// Discovery URLs have literal paths without a trailing slash.
+			if site.Config != nil && !strings.HasSuffix(route.Path, "/") &&
+				!strings.Contains(route.Path, "/{") {
+				exact.Handle(pattern, handler)
 			}
 		default:
 			return nil, fmt.Errorf("unknown route kind %q", route.Kind)
@@ -102,24 +109,49 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 				return nil, fmt.Errorf("missing icon %q", icon)
 			}
 		}
-		app = site.Config.Wrap(app, mux)
+		staticPaths := map[string]bool{}
 		if assetsFS != nil {
+			static := assets(site.Static, site.Dir)
 			for _, file := range []string{"robots.txt", "sitemap.xml", "llms.txt", "manifest.webmanifest", "favicon.svg", "favicon.ico"} {
 				if info, e := fs.Stat(assetsFS, file); e != nil || !info.Mode().IsRegular() {
 					continue
 				}
 				req, _ := http.NewRequest("GET", "/"+file, nil)
-				if _, pattern := mux.Handler(req); pattern != "" {
+				if _, pattern := exact.Handler(req); pattern != "" {
 					continue
 				}
-				if err := register(mux, "GET /"+file, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				staticPaths["/"+file] = true
+				exact.HandleFunc("GET /"+file, func(w http.ResponseWriter, r *http.Request) {
 					r.SetPathValue("asset", file)
-					assets(site.Static, site.Dir).ServeHTTP(w, r)
-				})); err != nil {
-					return nil, err
-				}
+					static.ServeHTTP(w, r)
+				})
 			}
 		}
+		next := app
+		app = site.Config.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, pattern := exact.Handler(r); pattern != "" {
+				exact.ServeHTTP(w, r)
+				return
+			}
+			if staticPaths[r.URL.Path] {
+				if handler, pattern := mux.Handler(r); pattern == "" {
+					// Keep the method response of a registered GET asset, including
+					// any methods that application routes also allow at this path.
+					probe := &routeStatus{headers: make(http.Header)}
+					handler.ServeHTTP(probe, r)
+					allow := "GET, HEAD"
+					for method := range strings.SplitSeq(probe.Header().Get("Allow"), ", ") {
+						if method != "" && method != http.MethodGet && method != http.MethodHead {
+							allow += ", " + method
+						}
+					}
+					w.Header().Set("Allow", allow)
+					http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		}), exact)
 	}
 	outer := http.NewServeMux()
 	outer.Handle("/", app)

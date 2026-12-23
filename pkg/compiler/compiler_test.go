@@ -71,6 +71,21 @@ label := strings.ToUpper(fmt.Sprint(r.Method))
 	}
 }
 
+func TestWebMixedCaseRawText(t *testing.T) {
+	code, err := CompileWeb("mixed.alela", []byte(`<sCrIpT SRC="/_alela/wasm.js">let x = "</scripted>";</SCRIPT ><sTyLe>@supports(display:grid){ p {display:grid} }</STYLE>`), "views", "View")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"AlelaWASM()", "</scripted>", "</SCRIPT >", "p[data-a-"} {
+		if !strings.Contains(string(code), want) {
+			t.Errorf("generated code lacks %q:\n%s", want, code)
+		}
+	}
+	if strings.Count(string(code), ".Nonce(r)") != 2 {
+		t.Errorf("expected nonces on both raw-text elements:\n%s", code)
+	}
+}
+
 func TestDiagnostics(t *testing.T) {
 	for _, s := range []string{"<div>", "{#if ok}{/each}", "{#each bad}", "<p>{x+}</p>", "<go>if</go>", "<props>bad</props>", "<slot>", "<div onclick={x}/>", "<iframe srcdoc={x}></iframe>", "<p title=\"x>", "<script/>", "<style>.x {</style>", "<Card></Other>", "{:else}", "{#if x}{:else}{:else}{/if}"} {
 		if _, err := Compile("bad.alela", []byte(s), "views", "Page"); err == nil || !strings.Contains(err.Error(), "bad.alela:") {

@@ -14,7 +14,7 @@ func deniedOrigin() *Failure {
 
 func sameOrigin(r *http.Request, require bool) *Failure {
 	if !require && (r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions) &&
-		!strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+		!webSocketUpgrade(r.Header.Values("Upgrade")) {
 		return nil
 	}
 	fetch := r.Header.Values("Sec-Fetch-Site")
@@ -43,6 +43,17 @@ func sameOrigin(r *http.Request, require bool) *Failure {
 		return deniedOrigin()
 	}
 	return nil
+}
+
+func webSocketUpgrade(values []string) bool {
+	for _, value := range values {
+		for part := range strings.SplitSeq(value, ",") {
+			if strings.EqualFold(strings.Trim(part, " \t"), "websocket") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func authority(host, scheme string) string {

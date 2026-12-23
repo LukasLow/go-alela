@@ -100,10 +100,10 @@ func (p *compiler) body(end string, depth int) error {
 			if end == "@"+name && p.take(">") {
 				return nil
 			}
-			if end != "/"+name || !p.take(">") {
+			if !strings.EqualFold(end, "/"+name) || !p.take(">") {
 				return p.fail("unexpected closing tag </%s>, expected %s", name, end)
 			}
-			if p.web && name == "head" {
+			if p.web && strings.EqualFold(name, "head") {
 				p.emit("if m,ok:=w.(interface{ AlelaHead() });ok{m.AlelaHead()}")
 			}
 			p.literal("</" + name + ">")
@@ -237,6 +237,12 @@ func (p *compiler) element(depth int) error {
 		return p.fail("invalid tag name %q", name)
 	}
 	component := unicode.IsUpper(initial)
+	tag := strings.ToLower(name)
+	raw := false
+	switch tag {
+	case "style", "script", "iframe", "xmp", "noembed", "noscript":
+		raw = true
+	}
 	p.space()
 	if (name == "go" || name == "props") && p.take(">") {
 		if depth != 0 {
@@ -263,15 +269,19 @@ func (p *compiler) element(depth int) error {
 	seen := map[string]bool{}
 	for p.rest() != "" && !strings.HasPrefix(p.rest(), ">") && !strings.HasPrefix(p.rest(), "/>") {
 		key := p.name()
-		if key == "" || seen[key] || name == "slot" || component && key == "children" {
+		lookup := key
+		if !component {
+			lookup = strings.ToLower(key)
+		}
+		if key == "" || seen[lookup] || name == "slot" || component && key == "children" {
 			return p.fail("invalid or duplicate attribute %q on <%s>", key, name)
 		}
 		if p.web && !component && (strings.HasPrefix(strings.ToLower(key), "on") || strings.EqualFold(key, "nonce")) {
 			return p.fail("use a registered client action or an external script instead of %q", key)
 		}
-		seen[key] = true
+		seen[lookup] = true
 		p.space()
-		if err := p.attribute(key, component, name); err != nil {
+		if err := p.attribute(key, component, tag); err != nil {
 			return err
 		}
 		p.space()
@@ -302,38 +312,34 @@ func (p *compiler) element(depth int) error {
 		p.emit("}); __alelaErr != nil {return __alelaErr}")
 		return nil
 	}
-	if p.scope != "" && name != "style" && name != "script" {
+	if p.scope != "" && tag != "style" && tag != "script" {
 		p.literal(" " + p.scope)
 	}
 	if self {
-		switch strings.ToLower(name) {
-		case "style", "script", "iframe", "xmp", "noembed", "noscript":
+		if raw {
 			return p.fail("raw text tag <%s> requires a closing tag", name)
 		}
 		p.literal("/>")
 		return nil
 	}
-	if p.web && name == "script" && p.wasmScript {
+	if p.web && tag == "script" && p.wasmScript {
 		p.emit("if m,ok:=w.(interface{ AlelaWASM() });ok{m.AlelaWASM()}")
 	}
-	if p.web && (name == "style" || name == "script") {
-		if seen["nonce"] {
-			return p.fail("nonce is assigned by the renderer")
-		}
+	if p.web && (tag == "style" || tag == "script") {
 		p.literal(` nonce="`)
 		p.write(p.use("github.com/LukasLow/go-alela/pkg/security") + ".Nonce(r)")
 		p.literal(`"`)
 	}
 	p.literal(">")
-	switch strings.ToLower(name) {
+	switch tag {
 	case "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr":
 		return nil
 	case "style", "script", "iframe", "xmp", "noembed", "noscript":
-		s, err := p.until("</" + name + ">")
+		s, closeTag, err := p.rawText(tag)
 		if err != nil {
 			return err
 		}
-		if name == "style" {
+		if tag == "style" {
 			if p.scope == "" {
 				p.scope = scopeID(p.file, p.src)
 			}
@@ -342,10 +348,37 @@ func (p *compiler) element(depth int) error {
 				return p.fail("invalid CSS: %v", err)
 			}
 		}
-		p.literal(s + "</" + name + ">")
+		p.literal(s + closeTag)
 		return nil
 	}
 	return p.body("/"+name, depth+1)
+}
+
+func (p *compiler) rawText(tag string) (string, string, error) {
+	text := p.rest()
+	for offset := 0; ; {
+		n := strings.Index(text[offset:], "</")
+		if n < 0 {
+			return "", "", p.fail("missing </%s>", tag)
+		}
+		n += offset
+		offset = n + 2
+		tail := text[offset:]
+		if len(tail) <= len(tag) || !strings.EqualFold(tail[:len(tag)], tag) {
+			continue
+		}
+		after := tail[len(tag):]
+		if !strings.ContainsRune(" \t\r\n\f/>", rune(after[0])) {
+			continue
+		}
+		end := strings.TrimLeft(after, " \t\r\n\f")
+		if !strings.HasPrefix(end, ">") {
+			return "", "", p.fail("invalid closing tag </%s>", tag)
+		}
+		stop := len(text) - len(end) + 1
+		p.pos += stop
+		return text[:n], text[n:stop], nil
+	}
 }
 
 func (p *compiler) slot(name string) {

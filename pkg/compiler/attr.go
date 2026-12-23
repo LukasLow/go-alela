@@ -70,7 +70,7 @@ func (p *compiler) attribute(key string, component bool, tag string) error {
 		return p.fail("missing value for %q", key)
 	}
 	if !dynamic {
-		if tag == "script" && key == "src" && strings.HasPrefix(raw.String(), "/_alela/external/") {
+		if !component && tag == "script" && strings.EqualFold(key, "src") && strings.HasPrefix(raw.String(), "/_alela/external/") {
 			name := strings.TrimPrefix(raw.String(), "/_alela/external/")
 			id, ok := strings.CutSuffix(name, ".mjs")
 			if !ok || id == "" || strings.Trim(id, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != "" {
@@ -81,7 +81,7 @@ func (p *compiler) attribute(key string, component bool, tag string) error {
 			}
 			p.wasmScript = true
 		}
-		if key == "src" && raw.String() == "/_alela/wasm.js" {
+		if strings.EqualFold(key, "src") && raw.String() == "/_alela/wasm.js" {
 			p.wasmScript = true
 		}
 		if component {
@@ -91,7 +91,7 @@ func (p *compiler) attribute(key string, component bool, tag string) error {
 		}
 		return nil
 	}
-	if p.web && strings.EqualFold(tag, "script") && !component {
+	if p.web && tag == "script" && !component {
 		return p.fail("script attributes must be static")
 	}
 	if !component && quote == 0 && len(parts) == 1 {

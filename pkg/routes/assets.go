@@ -32,6 +32,9 @@ func assets(embedded fs.FS, siteDir string) http.Handler {
 			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 			return
 		}
+		if static, ok := embedded.(*embeddedStatic); ok && static.serve(w, r, name) {
+			return
+		}
 		files := embedded
 		if files == nil && siteDir != "" {
 			directory := filepath.Join(siteDir, "static")
@@ -96,17 +99,20 @@ func assets(embedded fs.FS, siteDir string) http.Handler {
 
 // Stream the embedded representation without allocating a copy of the whole module.
 func serveCompressedWASM(w http.ResponseWriter, r *http.Request, file io.Reader, size int64) {
-	w.Header().Set("Vary", "Accept-Encoding")
+	w.Header().Add("Vary", "Accept-Encoding")
 	w.Header().Set("Content-Type", "application/wasm")
-	for part := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
-		if strings.TrimSpace(part) == "gzip" {
-			w.Header().Set("Content-Encoding", "gzip")
-			w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
-			if r.Method == "GET" {
-				io.Copy(w, file)
-			}
-			return
+	gzipQuality, identityQuality := wasmEncodingQualities(r.Header.Values("Accept-Encoding"))
+	if gzipQuality > 0 && identityQuality <= gzipQuality {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+		if r.Method == http.MethodGet {
+			io.Copy(w, file)
 		}
+		return
+	}
+	if identityQuality == 0 {
+		http.Error(w, http.StatusText(http.StatusNotAcceptable), http.StatusNotAcceptable)
+		return
 	}
 	reader, err := gzip.NewReader(file)
 	if err != nil {
@@ -117,4 +123,62 @@ func serveCompressedWASM(w http.ResponseWriter, r *http.Request, file io.Reader,
 	if r.Method == "GET" {
 		io.Copy(w, reader)
 	}
+}
+
+// Absent identity is acceptable, but only an explicit preference outranks gzip.
+func wasmEncodingQualities(values []string) (gzipQuality, identityQuality int) {
+	gzipQuality, identityQuality, wildcard := -1, -1, -1
+	for _, value := range values {
+		for part := range strings.SplitSeq(value, ",") {
+			name, params, hasParams := strings.Cut(part, ";")
+			var quality *int
+			switch name := strings.TrimSpace(name); {
+			case strings.EqualFold(name, "gzip"):
+				quality = &gzipQuality
+			case strings.EqualFold(name, "identity"):
+				quality = &identityQuality
+			case name == "*":
+				quality = &wildcard
+			default:
+				continue
+			}
+			q := 1000
+			if hasParams {
+				q = encodingQuality(params)
+			}
+			// Honor exclusions even if another field repeats the coding.
+			if *quality < 0 || q < *quality {
+				*quality = q
+			}
+		}
+	}
+	if gzipQuality < 0 {
+		gzipQuality = wildcard
+	}
+	if identityQuality < 0 && wildcard == 0 {
+		identityQuality = 0
+	}
+	return gzipQuality, identityQuality
+}
+
+func encodingQuality(params string) int {
+	key, value, ok := strings.Cut(params, "=")
+	if !ok || !strings.EqualFold(strings.TrimSpace(key), "q") {
+		return 0
+	}
+	whole, fraction, _ := strings.Cut(strings.TrimSpace(value), ".")
+	if (whole != "0" && whole != "1") || len(fraction) > 3 {
+		return 0
+	}
+	q := int(whole[0]-'0') * 1000
+	place := 100
+	for i := range len(fraction) {
+		digit := fraction[i]
+		if digit < '0' || digit > '9' || whole == "1" && digit != '0' {
+			return 0
+		}
+		q += int(digit-'0') * place
+		place /= 10
+	}
+	return q
 }

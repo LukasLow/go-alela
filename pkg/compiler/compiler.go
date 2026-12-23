@@ -35,7 +35,7 @@ func compile(filename string, source []byte, packageName, functionName string, w
 	if !utf8.Valid(source) {
 		return nil, fmt.Errorf("%s: invalid UTF-8", filename)
 	}
-	p := &compiler{external: modules, code: new(strings.Builder), web: web, collecting: true, file: filename, src: string(source), imports: map[string]string{}, names: map[string]bool{}}
+	p := &compiler{external: modules, code: new(strings.Builder), web: web, collecting: true, file: filename, src: string(source), imports: map[string]string{}, authoredImports: map[string]bool{}, names: map[string]bool{}}
 	if err := p.body("", 0); err != nil {
 		return nil, err
 	}
@@ -72,6 +72,7 @@ type compiler struct {
 	code, snippets                     *strings.Builder
 	fields, setup, importText, pending strings.Builder
 	imports                            map[string]string
+	authoredImports                    map[string]bool
 	names                              map[string]bool
 	collecting                         bool
 	scope                              string
@@ -153,10 +154,10 @@ func (p *compiler) goBlock(s string) error {
 		if !validName(name) {
 			return p.fail("invalid import name %q", name)
 		}
-		if _, ok := p.imports[path]; ok {
+		if p.authoredImports[path] {
 			return p.fail("duplicate import %q", path)
 		}
-		p.imports[path] = name
+		p.authoredImports[path] = true
 		fmt.Fprintf(&p.importText, "%s %q\n", name, path)
 	}
 	statements := strings.TrimPrefix(strings.TrimSpace(s[end:]), ";")

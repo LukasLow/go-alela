@@ -160,7 +160,10 @@
     if (form.dataset.busy) return;
     form.dataset.busy = 'true';
     try {
-      const body = new FormData(form, e.submitter);
+      const data = new FormData(form, e.submitter);
+      const enctype = e.submitter?.hasAttribute('formenctype') ? e.submitter.formEnctype : form.enctype;
+      const multipart = enctype === 'multipart/form-data' || Array.from(data.values()).some(value => typeof value !== 'string');
+      const body = multipart ? data : new URLSearchParams(data);
       const response = await fetch(form.action, {method:'POST', body, headers:{Accept:'application/json'}, mode:'same-origin'});
       if (!response.ok) throw new Error(await response.text());
       form.dispatchEvent(new Event('alela:saved', {bubbles:true}));
