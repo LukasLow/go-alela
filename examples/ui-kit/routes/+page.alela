@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Komponenten · Alela UI</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/_alela/live.js"></script>
+</head>
+<body>
+<main>
+  <header><span>alela / ui</span><Badge tone="accent" text="Go + HTML"/></header>
+  <h1>Komponenten</h1>
+  <p class="lead">Fünf Bausteine für eine kleine Workshop-Buchung.</p>
+  <div class="grid">
+    <Card title="Siebdruck" eyebrow="Offene Werkstatt · Samstag">
+      <Stack>
+        <p>In zwei Stunden vom Entwurf zum eigenen Plakat. Material und Papier sind inklusive.</p>
+        <div data-scope class="booking">
+          <label>Plätze <input type="number" min="1" max="6" value="2" c:bind={places}></label>
+          <strong aria-live="polite" c:text={price}>48 €</strong>
+          <script>
+            (() => {
+              const ui = alela.scope(document.currentScript.parentElement);
+              ui.signal('places', 2);
+              ui.derived('price', ['places'], n => Number.isInteger(+n) && n >= 1 && n <= 6 ? (24 * n) + ' €' : '1–6 Plätze');
+            })();
+          </script>
+        </div>
+      </Stack>
+      {#snippet footer}<Button href="#fragen">Zum Ablauf ↓</Button>{/snippet}
+    </Card>
+    <Card title="Buchbinden" eyebrow="Abendkurs · Mittwoch">
+      <Stack>
+        <p>Vom ersten Falz zur fertigen Fadenheftung. Wir binden ein kleines Skizzenbuch in Leinen.</p>
+        <div><Badge text="Ausgebucht" tone="warm"/></div>
+      </Stack>
+      {#snippet footer}<Button disabled={true}>Keine Plätze frei</Button>{/snippet}
+    </Card>
+  </div>
+  <section id="fragen">
+    <h2>Vor dem Kurs</h2>
+    <Disclosure summary="Was bringe ich mit?">Eine Schürze und eine Idee. Alles andere findest du im Atelier.</Disclosure>
+    <Disclosure summary="Wann kann ich kommen?">Die Werkstatt öffnet jeweils eine Viertelstunde vor Beginn.</Disclosure>
+  </section>
+</main>
+</body>
+</html>

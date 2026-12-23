@@ -1,0 +1,5 @@
+.DS_Store
+/.bin/
+**/.alela/
+**/.alela-build-*
+*.vsix

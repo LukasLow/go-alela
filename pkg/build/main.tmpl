@@ -1,0 +1,42 @@
+package main
+
+import (
+ "embed"
+ "github.com/LukasLow/go-alela/pkg/completeness"
+ "github.com/LukasLow/go-alela/pkg/security"
+ "github.com/LukasLow/go-alela/pkg/web"
+ "io/fs"
+ "net/http"
+
+
+ "github.com/LukasLow/go-alela/pkg/routes"
+ {{range $i,$site:=.}}site{{$i}} "github.com/LukasLow/go-alela/generated/site{{$i}}"
+ {{end}}
+)
+
+//go:embed all:public
+var public embed.FS
+
+func sub(dir string)fs.FS{f,err:=fs.Sub(public,dir);if err!=nil{panic(err)};return f}
+
+func NewHandler()http.Handler{return NewHandlerWithSecurity(security.Options{})}
+func NewHandlerWithSecurity(opts security.Options)http.Handler{return security.Wrap(newRouter(),opts)}
+func newRouter()http.Handler{
+ _=completeness.Config{}
+ handlers:=map[string]map[string]http.Handler{
+ {{range $i,$site:=.}}{{printf "%q" $site.ID}}:site{{$i}}.Handlers,
+ {{end}}}
+ sites:=[]routes.Site{
+ {{range $i,$site:=.}}{
+ ID:{{printf "%q" $site.ID}},Hosts:{{printf "%#v" $site.Hosts}},
+ {{if $site.Config}}Config:{{printf "%#v" $site.Config}},{{end}}Static:sub("public/site{{$i}}/static"),Assets:sub("public/site{{$i}}/runtime"),
+ Routes:[]routes.Route{
+ {{range $site.Routes}}{Name:{{printf "%q" .Name}},Method:{{printf "%q" .Method}},Kind:{{printf "%q" .Kind}},Path:{{printf "%q" .Path}}},
+ {{end}}},
+ },
+ {{end}}}
+ h,err:=routes.New(sites,func(s routes.Site,r routes.Route)http.Handler{return handlers[s.ID][r.Name]});if err!=nil{panic(err)}
+ return h
+}
+
+func init(){web.Handler=newRouter}

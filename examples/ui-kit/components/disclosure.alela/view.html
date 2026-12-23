@@ -1,0 +1,16 @@
+<div class="disclosure">
+  <button
+    class="disclosure-toggle"
+    type="button"
+    c:on:click={toggle}
+    aria-expanded="false"
+    c:attr:aria-expanded={open}
+    c:class:open={open}
+  >
+    <span>{summary}</span>
+    <span class="disclosure-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="disclosure-body" hidden c:show={open}>
+    {@render children}
+  </div>
+</div>

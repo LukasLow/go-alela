@@ -1,0 +1,6 @@
+<props>
+  fields []option
+</props>
+{#each fields as field}
+<input type="hidden" name={field.Label} value={field.Value}>
+{/each}

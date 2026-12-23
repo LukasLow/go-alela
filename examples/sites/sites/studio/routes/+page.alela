@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Studio Kollektiv</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/_alela/live.js"></script>
+</head><body>
+<Masthead brand="Studio Kollektiv" target={notesURL(r)} label="Feldnotizen"/>
+<main data-live="/api/events">
+<div class="intro"><small>EXPERIMENT 01 / LIVE</small><h1>Gemeinsam<br>zählen.</h1><p>Öffne diese Seite in zwei Tabs. Jede Änderung erscheint sofort in beiden Fenstern.</p></div>
+<section>
+<span class="status">Synchronisierung</span>
+<output data-slot="count" aria-live="polite">{counts.Get("count")}</output>
+<form method="post" action="/api/count" data-live-form>
+<button name="step" value="-1" aria-label="Eins abziehen">−</button>
+<button name="step" value="1" aria-label="Eins hinzufügen">+</button>
+<span role="alert"></span>
+</form>
+</section>
+</main>
+<button class="info" c:on:click={toggle} c:attr:aria-expanded={info}>Wie funktioniert das?</button>
+<p hidden c:show={info}>Das Formular sendet einen POST an Go. Ein Event-Stream aktualisiert nur die Zahl. Dieser Hinweis öffnet sich lokal.</p>
+<script>
+const info = alela.signal('info', false);
+alela.action('toggle', () => {info.value = !info.value;});
+</script>
+</body></html>

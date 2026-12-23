@@ -1,0 +1,79 @@
+<go>
+body, err := solarBodyFor(r)
+if err != nil { return err }
+</go>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{body.Name} · Unser Sonnensystem</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/_alela/wasm.js"></script>
+</head>
+<body>
+<main class="detail">
+  <header class="bar">
+    <a class="back" href="/">← Sonnensystem</a>
+    <nav class="quick-nav" aria-label="Planeten">
+      <a href="/p/sonne">Sonne</a>
+      <a href="/p/merkur">Merkur</a>
+      <a href="/p/venus">Venus</a>
+      <a href="/p/erde">Erde</a>
+      <a href="/p/mars">Mars</a>
+      <a href="/p/jupiter">Jupiter</a>
+      <a href="/p/saturn">Saturn</a>
+      <a href="/p/uranus">Uranus</a>
+      <a href="/p/neptun">Neptun</a>
+    </nav>
+  </header>
+
+  <section class="viewport">
+    <div class="scene">
+      <canvas class="orbit-canvas" id="solar-canvas" data-wasm="solar" data-body={body.Slug} data-moons={body.SceneMoons()} tabindex="0" aria-label={"3D-Ansicht von " + body.Name}></canvas>
+    </div>
+    <div class="vp-overlay">
+      <span class="kind">{body.Kind}</span>
+      <h1>{body.Name}</h1>
+      <p class="tagline">{body.Tagline}</p>
+    </div>
+  </section>
+
+  <section class="content">
+    <article class="info">
+      <h2>Über {body.Name}</h2>
+      <p>{body.Description}</p>
+      <dl class="facts">
+        <div><dt>Entfernung</dt><dd>{body.Distance()}</dd></div>
+        <div><dt>Gravitation</dt><dd>{body.GravityLabel()}</dd></div>
+        <div><dt>Umlaufzeit</dt><dd>{body.PeriodLabel()}</dd></div>
+      </dl>
+
+      {#if len(body.Moons) != 0}
+        <div class="moons">
+          <h3>Dargestellte Monde im 3D-Orbit</h3>
+          <ul>
+            {#each body.Moons as moon}
+              <li>{moon.Name}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+    </article>
+
+    <section class="calc">
+      <div class="calc-head"><span class="pill">Go · WASM-Telemetrie</span><h3>Raumfahrer-Telemetrie</h3></div>
+      <div aria-live="polite">
+        <p class="row">Erdmasse: <strong id="solar-mass" class="mass-val">75 kg</strong></p>
+        <p class="row">Gewicht hier: <strong id="solar-weight" class="weight-val">{body.Weight(75)}</strong></p>
+        <p class="row">SHA-256 Missions-Hash: <code id="solar-hash" class="hash-val">—</code></p>
+      </div>
+      <div class="actions">
+        <button type="button" id="solar-mass-down" class="dec">−10 kg</button>
+        <button type="button" id="solar-mass-up" class="inc">+10 kg</button>
+      </div>
+    </section>
+  </section>
+</main>
+</body>
+</html>

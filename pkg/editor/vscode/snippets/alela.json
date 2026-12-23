@@ -1,0 +1,142 @@
+{
+  "if": {
+    "prefix": "if",
+    "body": [
+      "{#if ${1:cond}}",
+      "  $0",
+      "{/if}"
+    ]
+  },
+  "if else": {
+    "prefix": "ife",
+    "body": [
+      "{#if ${1:cond}}",
+      "  $2",
+      "{:else}",
+      "  $0",
+      "{/if}"
+    ]
+  },
+  "script": {
+    "prefix": "script",
+    "body": [
+      "<script>",
+      "  $0",
+      "</script>"
+    ]
+  },
+  "style": {
+    "prefix": "style",
+    "body": [
+      "<style>",
+      "  $0",
+      "</style>"
+    ]
+  },
+  "Page": {
+    "prefix": "page",
+    "body": [
+      "<!doctype html>",
+      "<html lang=\"de\">",
+      "  <head>",
+      "    <meta charset=\"utf-8\">",
+      "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "    <title>${1:Alela}</title>",
+      "  </head>",
+      "  <body>$0</body>",
+      "</html>"
+    ]
+  },
+  "Component": {
+    "prefix": "comp",
+    "body": [
+      "<props>",
+      "  ${1:title} ${2:string}",
+      "</props>",
+      "",
+      "<section class=\"${3:card}\">",
+      "  <h2>{$1}</h2>",
+      "  <slot/>",
+      "</section>",
+      "",
+      "<style>",
+      "  .$3 { $0 }",
+      "</style>"
+    ]
+  },
+  "Go setup": {
+    "prefix": "go",
+    "body": [
+      "<go>",
+      "  $0",
+      "</go>"
+    ]
+  },
+  "Props": {
+    "prefix": "props",
+    "body": [
+      "<props>",
+      "  ${1:title} ${2:string}",
+      "</props>"
+    ]
+  },
+  "Each": {
+    "prefix": "each",
+    "body": [
+      "{#each ${1:items} as ${2:item}, ${3:i}}",
+      "  <p>{$3} \u00b7 {$2}</p>",
+      "{/each}"
+    ]
+  },
+  "Slot": {
+    "prefix": "slot",
+    "body": [
+      "<slot/>"
+    ]
+  },
+  "Live text": {
+    "prefix": "live",
+    "body": [
+      "<script defer src=\"/_alela/live.js\"></script>",
+      "<div data-live=\"${1:/api/events}\">",
+      "  <span data-slot=\"${2:count}\">$0</span>",
+      "</div>"
+    ]
+  },
+  "WebAssembly canvas": {
+    "prefix": "wasm",
+    "body": [
+      "<script defer src=\"/_alela/wasm.js\"></script>",
+      "<canvas data-wasm=\"${1:scene}\"></canvas>"
+    ]
+  },
+  "Named snippet": {
+    "prefix": "snippet",
+    "body": [
+      "{#snippet ${1:footer}}",
+      "  $0",
+      "{/snippet}"
+    ]
+  },
+  "Render snippet": {
+    "prefix": "render",
+    "body": [
+      "{@render ${1:children}}"
+    ]
+  },
+  "Isolated state": {
+    "prefix": "scope",
+    "body": [
+      "<div data-scope>",
+      "  <button type=\"button\" c:on:click={increment} c:text={count}>0</button>",
+      "  <script>",
+      "    (() => {",
+      "      const ui = alela.scope(document.currentScript.parentElement);",
+      "      const count = ui.signal('count', 0);",
+      "      ui.action('increment', () => count.value++);",
+      "    })();",
+      "  </script>",
+      "</div>"
+    ]
+  }
+}

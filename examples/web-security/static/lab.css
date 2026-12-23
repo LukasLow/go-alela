@@ -1,0 +1,42 @@
+:root {
+  background: #f3f6f7;
+  color: #162c36;
+  font: 16px/1.5 system-ui, sans-serif;
+  --accent: #096765;
+  --muted: #435967;
+  --border: #c9d6d9;
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+main { width: min(680px, calc(100% - 32px)); margin: 0 auto; padding: 46px 0 }
+header { margin-bottom: 25px }
+header p { color: var(--muted); margin: 5px 0 }
+.brand { color: var(--accent); font-weight: 750 }
+h1, h2 { margin: 0; line-height: 1.2 }
+h1 { font-size: clamp(2.2rem, 7vw, 3.5rem); letter-spacing: -.05em }
+h2 { font-size: 1.25rem }
+.panel, .summary { border: 1px solid var(--border); border-radius: 15px; padding: clamp(18px, 5vw, 28px); background: white; margin-bottom: 16px }
+.summary { background: #e8f4ef }
+.summary dl, .summary dd { margin: 0 }
+.summary dl { margin-top: 12px }
+.summary dl div { display: flex; flex-wrap: wrap; gap: 5px 12px }
+.summary dt { color: var(--muted); min-width: 90px }
+.summary dd { overflow-wrap: anywhere }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.field { margin-top: 16px; display: grid; gap: 4px }
+label { font-weight: 650 }
+label span, .help { color: var(--muted); font-weight: 450; font-size: .88rem }
+.help, .error { margin: 0 }
+.error { color: #9c193d }
+.error:empty { display: none }
+[role=alert] { margin-top: 8px }
+input { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; color: inherit; background: #fff }
+input[aria-invalid=true] { border-color: #9c193d }
+button { margin-top: 20px; border: 1px solid var(--accent); border-radius: 8px; padding: 10px 15px; background: var(--accent); color: white; font: inherit; font-weight: 650; cursor: pointer }
+button:hover { background: #074e50 }
+.secondary { margin: 0; background: transparent; color: var(--accent) }
+.secondary:hover { background: #e0eeed }
+a { color: var(--accent) }
+:focus-visible { outline: 2px solid #096765; outline-offset: 3px }
+.skip:not(:focus) { position: absolute; clip-path: inset(50%) }
+@media (max-width: 530px) { .fields { grid-template-columns: 1fr; gap: 0 } }

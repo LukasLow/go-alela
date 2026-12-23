@@ -1,0 +1,53 @@
+{
+  "name": "Unser Sonnensystem in 3D",
+  "hosts": [
+    "localhost",
+    "127.0.0.1",
+    "solar.localhost",
+    "solar.example"
+  ],
+  "canonical_url": "https://solar.example",
+  "public": {
+    "/": {
+      "title": "Unser Sonnensystem in 3D",
+      "description": "Erkunde die Sonne und acht Planeten mit ihren Monden in einer interaktiven 3D-Ansicht."
+    },
+    "/p/sonne": {
+      "title": "Sonne · Sonnensystem",
+      "description": "Sonne in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/merkur": {
+      "title": "Merkur · Sonnensystem",
+      "description": "Merkur in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/venus": {
+      "title": "Venus · Sonnensystem",
+      "description": "Venus in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/erde": {
+      "title": "Erde · Sonnensystem",
+      "description": "Erde in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/mars": {
+      "title": "Mars · Sonnensystem",
+      "description": "Mars in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/jupiter": {
+      "title": "Jupiter · Sonnensystem",
+      "description": "Jupiter in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/saturn": {
+      "title": "Saturn · Sonnensystem",
+      "description": "Saturn in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/uranus": {
+      "title": "Uranus · Sonnensystem",
+      "description": "Uranus in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    },
+    "/p/neptun": {
+      "title": "Neptun · Sonnensystem",
+      "description": "Neptun in 3D mit Größenvergleich und Gewicht auf der Oberfläche."
+    }
+  },
+  "icon": "/static/favicon.svg"
+}

@@ -1,0 +1,68 @@
+<props>
+  board boardView
+</props>
+<go>
+import "strconv"
+</go>
+{#if board.EditingTask}
+<section id="editor" class="editor" aria-labelledby="editor-heading" tabindex="-1">
+  {#if board.ConfirmDelete}
+  <form method="post" action="/api/action">
+    <ReturnFields fields={board.Fields}/>
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="id" value={board.Editor.ID}>
+    <input type="hidden" name="version" value={board.Editor.Version}>
+    <div class="row"><h2 id="editor-heading">Aufgabe löschen</h2><a href={board.Home} aria-label="Schließen"><Icon key="close" size={20}/></a></div>
+    <p>„{board.Editor.Title}“ endgültig löschen?</p>
+    <div class="row formbuttons"><a href={board.Home}>Abbrechen</a><button class="mainbtn destructive" type="submit">Aufgabe löschen</button></div>
+  </form>
+  {:else}
+  <form method="post" action="/api/action">
+    <ReturnFields fields={board.Fields}/>
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="id" value={board.Editor.ID}>
+    <input type="hidden" name="version" value={board.Editor.Version}>
+    <div class="row">
+      <h2 id="editor-heading">{#if board.Editor.ID > 0}Aufgabe bearbeiten{:else}Aufgabe erstellen{/if}</h2>
+      <a href={board.Home} aria-label="Schließen"><Icon key="close" size={20}/></a>
+    </div>
+    <label>Titel<input name="title" required maxlength="120" value={board.Editor.Title} autofocus></label>
+    <label>Beschreibung<textarea name="notes" rows="3" maxlength="4000">{board.Editor.Notes}</textarea></label>
+    <div class="fields">
+      <label>Projekt<select name="project" required><Choices choices={board.ProjectOptions} selected={strconv.Itoa(board.Editor.Project)}/></select></label>
+      <label>Status<select name="status"><Choices choices={statuses} selected={board.Editor.Status}/></select></label>
+      <label>Priorität<select name="priority"><Choices choices={priorities} selected={board.Editor.Priority}/></select></label>
+      <label>Fällig am<input type="date" name="due" value={board.Editor.Due}></label>
+    </div>
+    <label>Verantwortlich<input name="owner" maxlength="48" value={board.Editor.Owner} placeholder="Name" list="people"></label>
+    <datalist id="people"><Choices choices={board.OwnerOptions}/></datalist>
+    <div class="row formbuttons">
+      {#if board.Editor.ID > 0}<a class="danger" href={board.Delete}><Icon key="trash" size={16}/>Löschen</a>{/if}
+      <button class="mainbtn" type="submit">Speichern</button>
+    </div>
+  </form>
+  {/if}
+</section>
+{/if}
+{#if board.EditingProject}
+<section id="editor" class="editor" aria-labelledby="editor-heading" tabindex="-1">
+  <form method="post" action="/api/action">
+    <ReturnFields fields={board.Fields}/>
+    <div class="row">
+      <h2 id="editor-heading">{#if board.OpenProject.ID != 0 && r.URL.Query().Get("project") != "new"}Projekt bearbeiten{:else}Projekt erstellen{/if}</h2>
+      <a href={board.Home} aria-label="Schließen"><Icon key="close" size={20}/></a>
+    </div>
+    {#if r.URL.Query().Get("project") == "new"}
+      <label>Projektname<input name="title" required maxlength="80" autofocus></label>
+      <div class="row formbuttons"><button name="action" value="project-create" class="mainbtn" type="submit">Projekt erstellen</button></div>
+    {:else}
+      <input type="hidden" name="id" value={board.OpenProject.ID}>
+      <label>Projektname<input name="title" required maxlength="80" value={board.OpenProject.Title} autofocus></label>
+      <div class="row formbuttons">
+        {#if board.Total == 0}<button name="action" value="project-delete" class="danger" type="submit" formnovalidate><Icon key="trash" size={16}/>Projekt löschen</button>{/if}
+        <button name="action" value="project-edit" class="mainbtn" type="submit">Speichern</button>
+      </div>
+    {/if}
+  </form>
+</section>
+{/if}

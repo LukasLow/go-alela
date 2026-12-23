@@ -1,0 +1,266 @@
+package routes
+
+import (
+	"fmt"
+	"io/fs"
+	"net"
+	"net/http"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// New builds a dispatcher from scanned sites and their page and API handlers.
+func New(sites []Site, resolve func(Site, Route) http.Handler) (http.Handler, error) {
+	hosts, err := indexHosts(sites)
+	if err != nil {
+		return nil, err
+	}
+	handlers := make([]http.Handler, len(sites))
+	for index, site := range sites {
+		handler, err := newSiteHandler(site, resolve)
+		if err != nil {
+			return nil, fmt.Errorf("routes: site %q: %w", site.ID, err)
+		}
+		handlers[index] = handler
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, err := normalizeHost(r.Host)
+		if err == nil {
+			index, ok := hosts[host]
+			if !ok {
+				index, ok = hosts["*"]
+			}
+			if ok {
+				handlers[index].ServeHTTP(w, r)
+				return
+			}
+		}
+		http.Error(w, http.StatusText(http.StatusMisdirectedRequest), http.StatusMisdirectedRequest)
+	}), nil
+}
+
+func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Handler, error) {
+	mux := http.NewServeMux()
+	var fallback http.Handler
+	for _, route := range site.Routes {
+		if resolve == nil {
+			return nil, fmt.Errorf("missing route resolver")
+		}
+		handler := resolve(site, route)
+		if handler == nil {
+			return nil, fmt.Errorf("missing handler for %s", route.File)
+		}
+		switch route.Kind {
+		case "fallback":
+			if fallback != nil {
+				return nil, fmt.Errorf("multiple fallback handlers")
+			}
+			fallback = handler
+		case "page", "api":
+			if route.Method == "" || !strings.HasPrefix(route.Path, "/") {
+				return nil, fmt.Errorf("invalid method or path for %s", route.File)
+			}
+			if err := register(mux, route.Method+" "+route.Path, handler); err != nil {
+				return nil, fmt.Errorf("%s: %w", route.File, err)
+			}
+		default:
+			return nil, fmt.Errorf("unknown route kind %q", route.Kind)
+		}
+	}
+
+	var app http.Handler = mux
+	if fallback != nil {
+		app = withFallback(mux, fallback)
+	}
+	if site.Config != nil {
+		for p := range site.Config.Public {
+			req, err := http.NewRequest("GET", p, nil)
+			if err != nil {
+				return nil, err
+			}
+			_, pattern := mux.Handler(req)
+			valid := false
+			for _, rt := range site.Routes {
+				if rt.Kind == "page" && pattern == "GET "+rt.Path {
+					valid = true
+				}
+			}
+			if !valid {
+				return nil, fmt.Errorf("public path %q has no matching page", p)
+			}
+		}
+		assetsFS := site.Static
+		if assetsFS == nil && site.Dir != "" {
+			assetsFS = os.DirFS(filepath.Join(site.Dir, "static"))
+		}
+		if icon := site.Config.Icon; icon != "" && assetsFS != nil {
+			info, e := fs.Stat(assetsFS, strings.TrimPrefix(icon, "/static/"))
+			if e != nil || !info.Mode().IsRegular() {
+				return nil, fmt.Errorf("missing icon %q", icon)
+			}
+		}
+		app = site.Config.Wrap(app, mux)
+		if assetsFS != nil {
+			for _, file := range []string{"robots.txt", "sitemap.xml", "llms.txt", "manifest.webmanifest", "favicon.svg", "favicon.ico"} {
+				if info, e := fs.Stat(assetsFS, file); e != nil || !info.Mode().IsRegular() {
+					continue
+				}
+				req, _ := http.NewRequest("GET", "/"+file, nil)
+				if _, pattern := mux.Handler(req); pattern != "" {
+					continue
+				}
+				if err := register(mux, "GET /"+file, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					r.SetPathValue("asset", file)
+					assets(site.Static, site.Dir).ServeHTTP(w, r)
+				})); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+	outer := http.NewServeMux()
+	outer.Handle("/", app)
+	outer.Handle("/_alela/{asset...}", assets(site.Assets, ""))
+	outer.Handle("/static/{asset...}", assets(site.Static, site.Dir))
+	return outer, nil
+}
+
+func register(mux *http.ServeMux, pattern string, handler http.Handler) (err error) {
+	defer func() {
+		if failure := recover(); failure != nil {
+			err = fmt.Errorf("invalid or conflicting pattern %q: %v", pattern, failure)
+		}
+	}()
+	mux.Handle(pattern, handler)
+	return nil
+}
+
+func withFallback(mux *http.ServeMux, fallback http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler, pattern := mux.Handler(r)
+		if pattern != "" {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		// An empty pattern can represent either a 404 or a 405.
+		probe := &routeStatus{headers: make(http.Header)}
+		handler.ServeHTTP(probe, r)
+		if probe.code != http.StatusNotFound {
+			handler.ServeHTTP(w, r)
+			return
+		}
+		response := &fallbackResponse{ResponseWriter: w}
+		fallback.ServeHTTP(response, r)
+		response.WriteHeader(http.StatusNotFound)
+	})
+}
+
+type routeStatus struct {
+	headers http.Header
+	code    int
+}
+
+func (w *routeStatus) Header() http.Header { return w.headers }
+
+func (w *routeStatus) WriteHeader(code int) { w.code = code }
+
+func (w *routeStatus) Write(body []byte) (int, error) { return len(body), nil }
+
+type fallbackResponse struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (w *fallbackResponse) WriteHeader(status int) {
+	if w.wroteHeader {
+		return
+	}
+	if status >= 100 && status < 200 {
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
+	w.wroteHeader = true
+	w.ResponseWriter.WriteHeader(http.StatusNotFound)
+}
+
+func (w *fallbackResponse) Write(body []byte) (int, error) {
+	w.WriteHeader(http.StatusNotFound)
+	return w.ResponseWriter.Write(body)
+}
+
+func indexHosts(sites []Site) (map[string]int, error) {
+	if len(sites) == 0 {
+		return nil, fmt.Errorf("routes: no sites configured")
+	}
+	hosts := make(map[string]int)
+	ids := make(map[string]bool)
+	for index, site := range sites {
+		if site.ID == "" || ids[site.ID] {
+			return nil, fmt.Errorf("routes: invalid or duplicate site ID %q", site.ID)
+		}
+		ids[site.ID] = true
+		if len(site.Hosts) == 0 {
+			return nil, fmt.Errorf("routes: site %q must declare at least one host", site.ID)
+		}
+		for _, raw := range site.Hosts {
+			host := raw
+			if raw != "*" {
+				var err error
+				host, err = normalizeHost(raw)
+				if err != nil {
+					return nil, fmt.Errorf("routes: site %q: %w", site.ID, err)
+				}
+			}
+			if prior, ok := hosts[host]; ok {
+				return nil, fmt.Errorf("routes: host %q is repeated by sites %q and %q", host, sites[prior].ID, site.ID)
+			}
+			hosts[host] = index
+		}
+	}
+	return hosts, nil
+}
+
+func normalizeHost(authority string) (string, error) {
+	bad := fmt.Errorf("invalid host %q", authority)
+	host := authority
+	if strings.HasPrefix(host, "[") || strings.Contains(host, ":") {
+		if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+			host = host[1 : len(host)-1]
+		} else {
+			var port string
+			var err error
+			host, port, err = net.SplitHostPort(host)
+			if err != nil || port == "" || strings.Trim(port, "0123456789") != "" {
+				return "", bad
+			}
+			if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+				return "", bad
+			}
+		}
+		if strings.HasPrefix(authority, "[") {
+			ip, err := netip.ParseAddr(host)
+			if err != nil || !ip.Is6() || ip.Zone() != "" {
+				return "", bad
+			}
+			return ip.String(), nil
+		}
+	}
+	host = strings.TrimSuffix(host, ".")
+	if len(host) == 0 || len(host) > 253 {
+		return "", bad
+	}
+	for _, label := range strings.Split(host, ".") {
+		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return "", bad
+		}
+		for _, char := range []byte(label) {
+			if !(char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || char == '-') {
+				return "", bad
+			}
+		}
+	}
+	return strings.ToLower(host), nil
+}

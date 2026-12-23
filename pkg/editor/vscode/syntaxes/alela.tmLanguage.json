@@ -1,0 +1,475 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Alela Go",
+  "scopeName": "source.alela",
+  "fileTypes": [
+    "alela"
+  ],
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "include": "#blocks"
+    },
+    {
+      "include": "#logic"
+    },
+    {
+      "include": "#tags"
+    },
+    {
+      "include": "#entity"
+    },
+    {
+      "include": "#expression"
+    }
+  ],
+  "repository": {
+    "comment": {
+      "begin": "<!--",
+      "end": "-->",
+      "name": "comment.block.html.alela"
+    },
+    "blocks": {
+      "patterns": [
+        {
+          "begin": "(<)(style)\\b([^>]*)(>)",
+          "end": "(</)(style)\\s*(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#attributes"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "contentName": "meta.embedded.block.css",
+          "patterns": [
+            {
+              "include": "source.css"
+            }
+          ]
+        },
+        {
+          "begin": "(<)(script)\\b([^>]*)(>)",
+          "end": "(</)(script)\\s*(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#attributes"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "contentName": "meta.embedded.block.javascript",
+          "patterns": [
+            {
+              "include": "source.js"
+            }
+          ]
+        },
+        {
+          "begin": "(<)(props)\\b([^>]*)(>)",
+          "end": "(</)(props)\\s*(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#attributes"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "contentName": "meta.embedded.block.go",
+          "patterns": [
+            {
+              "include": "#props-body"
+            }
+          ]
+        },
+        {
+          "begin": "(<)(go)\\b([^>]*)(>)",
+          "end": "(</)(go)\\s*(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#attributes"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "name": "entity.name.tag.block.alela"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "contentName": "meta.embedded.block.go",
+          "patterns": [
+            {
+              "include": "source.go"
+            }
+          ]
+        }
+      ]
+    },
+    "props-body": {
+      "patterns": [
+        {
+          "include": "source.go"
+        }
+      ]
+    },
+    "logic": {
+      "patterns": [
+        {
+          "begin": "(\\{)([#:@])(snippet|render|if|each|else\\s+if|else)\\b",
+          "end": "\\}",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.alela"
+            },
+            "2": {
+              "name": "keyword.control.alela"
+            },
+            "3": {
+              "name": "keyword.control.alela"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.alela"
+            }
+          },
+          "contentName": "meta.embedded.expression.go",
+          "patterns": [
+            {
+              "match": "\\bas\\b",
+              "name": "keyword.control.alela"
+            },
+            {
+              "include": "#go-nested"
+            },
+            {
+              "include": "source.go"
+            }
+          ]
+        },
+        {
+          "match": "(\\{)(/)(if|each|snippet)\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.alela"
+            },
+            "2": {
+              "name": "keyword.control.alela"
+            },
+            "3": {
+              "name": "keyword.control.alela"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.alela"
+            }
+          }
+        }
+      ]
+    },
+    "expression": {
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.alela"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.alela"
+        }
+      },
+      "contentName": "meta.embedded.expression.go",
+      "patterns": [
+        {
+          "include": "#go-nested"
+        },
+        {
+          "include": "source.go"
+        }
+      ]
+    },
+    "js-expression": {
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.alela"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.alela"
+        }
+      },
+      "contentName": "meta.embedded.expression.javascript",
+      "patterns": [
+        {
+          "include": "#js-nested"
+        },
+        {
+          "include": "source.js"
+        }
+      ]
+    },
+    "go-nested": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#go-nested"
+        },
+        {
+          "include": "source.go"
+        }
+      ]
+    },
+    "js-nested": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#js-nested"
+        },
+        {
+          "include": "source.js"
+        }
+      ]
+    },
+    "tags": {
+      "patterns": [
+        {
+          "begin": "(<)([A-Za-z_][\\w.-]*(?:::[A-Za-z_][\\w]*)*)",
+          "end": "(/?>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "match": "^(?:[a-z_][\\w]*::)*[A-Z][\\w]*$|^[a-z_][\\w]*(?:::[A-Za-z_]\\w*)+$",
+                  "name": "support.class.component.alela"
+                },
+                {
+                  "match": ".+",
+                  "name": "entity.name.tag.alela"
+                }
+              ]
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#attributes"
+            }
+          ]
+        },
+        {
+          "match": "(</)([A-Za-z_][\\w.-]*(?:::[A-Za-z_][\\w]*)*)\\s*(>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.alela"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "match": "^(?:[a-z_][\\w]*::)*[A-Z][\\w]*$|^[a-z_][\\w]*(?:::[A-Za-z_]\\w*)+$",
+                  "name": "support.class.component.alela"
+                },
+                {
+                  "match": ".+",
+                  "name": "entity.name.tag.alela"
+                }
+              ]
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.alela"
+            }
+          }
+        }
+      ]
+    },
+    "attributes": {
+      "patterns": [
+        {
+          "begin": "\\b(c)(:)((?:on|class|attr):)?([\\w-]+)((?:\\|\\w+)*)\\s*(=)\\s*(?=\\{)",
+          "end": "(?<=\\})",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.directive.client.alela"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.alela"
+            },
+            "3": {
+              "name": "keyword.other.directive.alela"
+            },
+            "4": {
+              "name": "entity.other.attribute-name.alela"
+            },
+            "5": {
+              "name": "storage.modifier.alela"
+            },
+            "6": {
+              "name": "punctuation.separator.key-value.alela"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#js-expression"
+            }
+          ]
+        },
+        {
+          "match": "\\b(on|bind|class|attr)(:)([\\w-]+)((?:\\|\\w+)*)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.directive.alela"
+            },
+            "2": {
+              "name": "punctuation.separator.key-value.alela"
+            },
+            "3": {
+              "name": "entity.other.attribute-name.alela"
+            },
+            "4": {
+              "name": "storage.modifier.alela"
+            }
+          }
+        },
+        {
+          "match": "[^\\s=/>{}\\\"']+",
+          "name": "entity.other.attribute-name.alela"
+        },
+        {
+          "match": "=",
+          "name": "punctuation.separator.key-value.alela"
+        },
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.alela",
+          "patterns": [
+            {
+              "include": "#expression"
+            },
+            {
+              "include": "#entity"
+            }
+          ]
+        },
+        {
+          "begin": "'",
+          "end": "'",
+          "name": "string.quoted.single.alela",
+          "patterns": [
+            {
+              "include": "#expression"
+            },
+            {
+              "include": "#entity"
+            }
+          ]
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "entity": {
+      "match": "&(?:[a-zA-Z][a-zA-Z0-9]+|#\\d+|#x[0-9a-fA-F]+);",
+      "name": "constant.character.entity.alela"
+    }
+  }
+}

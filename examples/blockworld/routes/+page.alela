@@ -1,0 +1,83 @@
+<props>
+  worldID int64
+  biome string
+  instance string
+</props>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Blockworld · Welt #{worldID} ({biome})</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/_alela/wasm.js"></script>
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand">alela · blockworld</span>
+      <span class="badge world-badge">Welt #{worldID} · {biome}</span>
+      <span class="badge instance-badge">Instanz {instance}</span>
+    </div>
+    <nav class="world-nav" aria-label="Welten wechseln">
+      <a class="world-link" href="/?world=1">Welt 1 · Wiese</a>
+      <a class="world-link" href="/?world=2">Welt 2 · Wüste</a>
+      <a class="world-link" href="/?world=3">Welt 3 · Frost</a>
+      <a class="world-link" href="/?world=4">Welt 4 · Vulkan</a>
+      <form class="jump-form" method="get" action="/">
+        <label class="sr-only" for="world-input">Welt-Nummer</label>
+        <input id="world-input" name="world" type="number" value={worldID} required>
+        <button type="submit">Wechseln</button>
+      </form>
+    </nav>
+  </header>
+  <section class="stage" aria-label="Spielansicht">
+    <canvas data-wasm="world" data-world={worldID} tabindex="0" aria-label="Interaktive Blockwelt" aria-describedby="controls">
+      Dein Browser unterstützt Canvas nicht.
+    </canvas>
+    <div class="crosshair" aria-hidden="true"></div>
+    <canvas id="held-block" width="72" height="72" aria-hidden="true"></canvas>
+    <div class="hotbar" role="group" aria-label="Schnellauswahl">
+      <button type="button" class="slot grass" data-material="1" aria-label="Gras" aria-pressed="false"></button>
+      <button type="button" class="slot wood" data-material="2" aria-label="Holz" aria-pressed="true"></button>
+      <button type="button" class="slot stone" data-material="3" aria-label="Stein" aria-pressed="false"></button>
+      <button type="button" class="slot leaves" data-material="4" aria-label="Laub" aria-pressed="false"></button>
+      <button type="button" class="slot crystal" data-material="5" aria-label="Kristall" aria-pressed="false"></button>
+      <button type="button" class="slot gold" data-material="6" aria-label="Gold" aria-pressed="false"></button>
+    </div>
+    <p id="controls" class="floating-hint">Klick ins Bild: FPS-Maus · WASD: Laufen · Leertaste: Springen · Linksklick: Abbauen · Rechtsklick / F: Bauen · 1–6 / Rad: Block</p>
+  </section>
+  <footer class="hud">
+    <div class="controls">
+      <div class="palette" role="group" aria-label="Block-Material">
+        <button type="button" class="chip grass" data-material="1" aria-pressed="false">1 Gras</button>
+        <button type="button" class="chip wood" data-material="2" aria-pressed="true">2 Holz</button>
+        <button type="button" class="chip stone" data-material="3" aria-pressed="false">3 Stein</button>
+        <button type="button" class="chip leaves" data-material="4" aria-pressed="false">4 Laub</button>
+        <button type="button" class="chip crystal" data-material="5" aria-pressed="false">5 Kristall</button>
+        <button type="button" class="chip gold" data-material="6" aria-pressed="false">6 Gold</button>
+      </div>
+      <button type="button" class="btn subtle" id="reset-world">Welt-Reset</button>
+      <div class="touch-movement" aria-label="Touch-Steuerung">
+        <button type="button" class="btn" data-move="KeyW" aria-label="Vorwärts">↑</button>
+        <button type="button" class="btn" data-move="KeyA" aria-label="Links">←</button>
+        <button type="button" class="btn" data-move="KeyS" aria-label="Rückwärts">↓</button>
+        <button type="button" class="btn" data-move="KeyD" aria-label="Rechts">→</button>
+        <button type="button" class="btn" data-move="Space">Sprung</button>
+        <button type="button" class="btn" id="remove-block">Abbauen</button>
+        <button type="button" class="btn" id="place-block">Bauen</button>
+      </div>
+    </div>
+    <div class="telemetry">
+      <span>Du: <strong id="player-id">…</strong></span>
+      <span>Online in Welt #{worldID}: <strong id="player-count">0</strong></span>
+      <span>3D-Blöcke: <strong id="block-count">0</strong></span>
+      <span id="world-frame">—</span>
+      <output id="world-state" class="event-log" role="status">Verbindung wird aufgebaut</output>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

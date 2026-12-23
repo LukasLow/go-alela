@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unser Sonnensystem in 3D · Alela</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/_alela/wasm.js"></script>
+</head>
+<body>
+<main class="page">
+  <section class="hero">
+    <div class="hero-canvas">
+      <canvas class="orbit-canvas" id="solar-canvas" data-wasm="solar" tabindex="0" aria-label="Interaktive 3D-Ansicht der Sonne und ihrer Planeten"></canvas>
+    </div>
+    <div class="hero-overlay">
+      <header class="topbar">
+        <span class="brand">alela · sonnensystem</span>
+        <span class="chip">Go · 1 gemeinsames .wasm</span>
+      </header>
+      <div class="hero-copy">
+        <h1>Unser Sonnensystem in 3D</h1>
+        <p>
+          Das Sonnensystem, die Detailansichten und die Raumfahrer-Telemetrie teilen sich
+          <strong>ein einziges</strong> <code>.wasm</code>-Binary. Alle Ansichten sind direkt im
+          Browser mit Go gerendert.
+        </p>
+      </div>
+      <p class="hint">Maus ziehen: 3D-Kamera drehen · Mausrad: Zoomen · Planet wählen für Detailansicht &amp; Monde</p>
+    </div>
+  </section>
+
+  <section class="grid-section">
+    <h2>Sonne &amp; Planeten erkunden</h2>
+    <nav class="planet-grid" aria-label="Himmelskörper">
+      <a class="card sun" href="/p/sonne"><strong>Sonne</strong><span>Gelber Zwergstern · Plasma &amp; Korona</span></a>
+      <a class="card" href="/p/merkur"><strong>Merkur</strong><span>0,39 AE · Kraterwelt</span></a>
+      <a class="card" href="/p/venus"><strong>Venus</strong><span>0,72 AE · Dichte Wolken</span></a>
+      <a class="card earth" href="/p/erde"><strong>Erde</strong><span>1,00 AE · Ozeane &amp; Mond</span></a>
+      <a class="card" href="/p/mars"><strong>Mars</strong><span>1,52 AE · Phobos &amp; Deimos</span></a>
+      <a class="card" href="/p/jupiter"><strong>Jupiter</strong><span>5,20 AE · 4 Galileische Monde</span></a>
+      <a class="card" href="/p/saturn"><strong>Saturn</strong><span>9,58 AE · Ringe &amp; Titan</span></a>
+      <a class="card" href="/p/uranus"><strong>Uranus</strong><span>19,20 AE · Gekippte Ringe</span></a>
+      <a class="card" href="/p/neptun"><strong>Neptun</strong><span>30,05 AE · Stürme &amp; Triton</span></a>
+    </nav>
+  </section>
+  <details class="performance"><summary>Leistungsdaten</summary><output id="solar-metrics">—</output></details>
+</main>
+</body>
+</html>

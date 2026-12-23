@@ -1,0 +1,28 @@
+{
+  "hosts": [
+    "notes.localhost",
+    "localhost",
+    "127.0.0.1",
+    "notes.example"
+  ],
+  "canonical_url": "https://notes.example",
+  "name": "Feldnotizen",
+  "manifest": true,
+  "health": true,
+  "public": {
+    "/": {
+      "title": "Feldnotizen",
+      "description": "Ein Naturjournal über Wälder, Berge und Wasser."
+    },
+    "/notizen/nebel": {
+      "title": "Ein Morgen im Nebel"
+    },
+    "/notizen/licht": {
+      "title": "Das letzte Licht am Grat"
+    },
+    "/notizen/ufer": {
+      "title": "Am stillen Ufer"
+    }
+  },
+  "icon": "/static/favicon.svg"
+}

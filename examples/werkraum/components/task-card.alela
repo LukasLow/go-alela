@@ -1,0 +1,25 @@
+<props>
+  item cardView
+  scope boardView
+</props>
+<article draggable="true" data-id={item.ID} data-version={item.Version} data-status={item.Status}>
+  <form method="post" action="/api/action" class="tick-form">
+    <ReturnFields fields={scope.Fields}/>
+    <input type="hidden" name="action" value="move">
+    <input type="hidden" name="id" value={item.ID}>
+    <input type="hidden" name="version" value={item.Version}>
+    <input type="hidden" name="status" value={item.ToggleStatus}>
+    <button class="tick" type="submit" aria-label={item.Title + ": " + item.ToggleLabel} title={item.ToggleLabel}>
+      {#if item.Status == "done"}<Icon key="check" size={13}/>{/if}
+    </button>
+  </form>
+  <a class="card" href={item.Link}>
+    <span class="task-title">{item.Title}</span>
+    {#if item.Notes != ""}<span class="notes">{item.Notes}</span>{/if}
+    <span class="tags"><span class={"tag " + item.Priority}><Icon key="flag" size={12}/>{item.Priority}</span>{#if scope.OpenProject.ID == 0}<small>{item.ProjectName}</small>{/if}</span>
+    <span class="bottom">
+      <span class={item.DueClass}><Icon key="date" size={14}/>{item.DueLabel}</span>
+      {#if item.Owner != ""}<span class="avatar" title={item.Owner} aria-label={item.Owner}>{item.Initials}</span>{/if}
+    </span>
+  </a>
+</article>

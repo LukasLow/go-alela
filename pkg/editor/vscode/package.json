@@ -1,0 +1,54 @@
+{
+  "name": "alela",
+  "displayName": "Alela Go",
+  "description": "Go single-file web components, scoped CSS, control flow and client directives for Alela.",
+  "version": "0.3.0",
+  "publisher": "alela",
+  "license": "MIT OR Apache-2.0",
+  "icon": "icons/alela.png",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "alela",
+        "aliases": [
+          "Alela Go",
+          "alela"
+        ],
+        "extensions": [
+          ".alela"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/file-light.svg",
+          "dark": "./icons/file-dark.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "alela",
+        "scopeName": "source.alela",
+        "path": "./syntaxes/alela.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.css": "css",
+          "meta.embedded.block.javascript": "javascript",
+          "meta.embedded.block.go": "go",
+          "meta.embedded.expression.go": "go"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "alela",
+        "path": "./snippets/alela.json"
+      }
+    ]
+  }
+}

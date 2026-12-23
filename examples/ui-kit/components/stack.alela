@@ -1,0 +1,10 @@
+<props>gap string</props>
+<go>if gap==""{gap="md"}</go>
+<div class="stack {gap}">{@render children}</div>
+
+<style>
+  .stack { display: flex; flex-direction: column; }
+  .stack.sm { gap: 8px; }
+  .stack.md { gap: 18px; }
+  .stack.lg { gap: 32px; }
+</style>

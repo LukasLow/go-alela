@@ -1,0 +1,19 @@
+<props>text, tone string</props>
+<go>if tone==""{tone="muted"}</go>
+<span class="badge {tone}">{text}</span>
+
+<style>
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border-radius: 999px;
+  }
+
+  .badge.muted { color: #5b566f; background: #f1eff7; }
+  .badge.accent { color: var(--accent, #3b3b98); background: var(--accent-soft, #ecebff); }
+  .badge.warm { color: #7a3a17; background: #fdeadd; }
+</style>

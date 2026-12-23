@@ -1,0 +1,89 @@
+<go>
+board, err := buildBoard(r)
+if err != nil { return err }
+</go>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{board.Title} · Werkraum</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/board.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt springen</a>
+  <button class="shade" hidden aria-label="Navigation schließen"></button>
+  <aside id="navigation" aria-label="Werkraum-Navigation">
+    <div class="brand"><img src="/static/mark.svg" width="32" height="32" alt="">Werkraum</div>
+    {#if len(board.ProjectOptions) > 0}
+    <a class="mainbtn" href={board.Add}><Icon key="plus" size={19}/>Aufgabe erstellen</a>
+    {:else}
+    <a class="mainbtn" href={board.NewProject}><Icon key="plus" size={19}/>Projekt erstellen</a>
+    {/if}
+    <nav id="views" aria-label="Ansichten" data-refresh>
+      {#each board.Views as item}
+      <a class={item.Class} href={item.Link} aria-current={item.Current}><Icon key={item.Icon} size={18}/><span>{item.Label}</span><small>{item.Count}</small></a>
+      {/each}
+    </nav>
+    <div class="row heading">Projekte<a href={board.NewProject} aria-label="Projekt erstellen"><Icon key="plus" size={19}/></a></div>
+    <nav id="projects" aria-label="Projekte" data-refresh>
+      {#each board.ProjectNav as item}
+      <a class={item.Class} href={item.Link} aria-current={item.Current}><i aria-hidden="true"></i><span>{item.Label}</span><small>{item.Count}</small></a>
+      {/each}
+    </nav>
+    <div class="foot"><span class="avatar" aria-hidden="true">W</span><div>Werkraum<small>Lokaler Arbeitsbereich</small></div></div>
+  </aside>
+  <main id="main">
+    <header class="row">
+      <button class="mobile" type="button" aria-controls="navigation" aria-expanded="false" aria-label="Navigation öffnen"><Icon key="menu" size={21}/></button>
+      <div class="crumb"><span><Icon key="folder" size={17}/></span>Arbeitsbereich<span><Icon key="arrow" size={14}/></span><b id="crumb" data-refresh>{board.Title}</b></div>
+      <span class="live offline" role="status"><i></i><span id="live">Offline</span></span>
+    </header>
+    <div class="content">
+      <div class="row hero">
+        <h1 id="title" data-refresh>{board.Title}</h1>
+        {#if len(board.ProjectOptions) > 0}<a class="mainbtn" href={board.Add}><Icon key="plus" size={18}/>Aufgabe</a>{:else}<a class="mainbtn" href={board.NewProject}><Icon key="plus" size={18}/>Projekt</a>{/if}
+      </div>
+      <div id="progress" class="progress" data-refresh>
+        <progress value={board.Completed} max={max(1, board.Total)} aria-label="Erledigte Aufgaben"></progress>
+        <span>{board.Completed} von {board.Total} erledigt</span><b>{board.Percent} %</b>
+        {#if board.EditProject != ""}<a class="project-edit" href={board.EditProject}>Projekt bearbeiten</a>{/if}
+      </div>
+      <div class="toolbar">
+        <nav class="tabs" aria-label="Darstellung">
+          {#if board.Mode == "board"}<a class="active" aria-current="page" href={board.Board}><Icon key="board" size={17}/>Board</a>{:else}<a href={board.Board}><Icon key="board" size={17}/>Board</a>{/if}
+          {#if board.Mode == "list"}<a class="active" aria-current="page" href={board.List}><Icon key="list" size={17}/>Liste</a>{:else}<a href={board.List}><Icon key="list" size={17}/>Liste</a>{/if}
+        </nav>
+        <form class="filter-form" method="get" action="/">
+          <input type="hidden" name="view" value={board.View}>
+          <input type="hidden" name="mode" value={board.Mode}>
+          <label class="search"><Icon key="search" size={17}/><input name="q" type="search" value={board.Search} placeholder="Aufgaben suchen …" aria-label="Aufgaben suchen"></label>
+          <select name="priority" aria-label="Priorität filtern"><option value="">Alle Prioritäten</option><Choices choices={priorities} selected={board.Priority}/></select>
+          <select id="owner-options" name="owner" aria-label="Person filtern" data-refresh><option value="">Alle Personen</option><Choices choices={board.OwnerOptions} selected={board.Owner}/></select>
+          <button class="outline" type="submit"><Icon key="filter" size={16}/>Filtern</button>
+          {#if board.Priority != "" || board.Owner != "" || board.Search != ""}<a class="reset" href={board.Reset}>Zurücksetzen</a>{/if}
+        </form>
+      </div>
+      <p role="alert" id="notice">{board.Notice}</p>
+      {#if r.URL.Query().Get("saved") == "1"}<p class="saved" role="status">Änderung gespeichert.</p>{/if}
+      <Editor board={board}/>
+      <div id="board" class={board.BoardClass} data-revision={board.Revision} data-refresh>
+        {#each board.Columns as column}
+        <section class={column.Key} data-col={column.Key} aria-label={column.Label}>
+          <div class="column"><span class="dot" aria-hidden="true"></span><h2>{column.Label}</h2><small>{len(column.Cards)}</small>
+            {#if len(board.ProjectOptions) > 0}<a href={column.AddLink} aria-label={"Aufgabe anlegen in " + column.Label}><Icon key="plus" size={18}/></a>{/if}
+          </div>
+          {#each column.Cards as card}
+          <TaskCard item={card} scope={board}/>
+          {/each}
+          {#if len(column.Cards) == 0}<p class="empty">Keine Aufgaben</p>{/if}
+          {#if len(board.ProjectOptions) > 0}<a class="add" href={column.AddLink}><Icon key="plus" size={16}/>Aufgabe hinzufügen</a>{/if}
+        </section>
+        {/each}
+      </div>
+    </div>
+  </main>
+</body>
+</html>

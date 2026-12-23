@@ -1,0 +1,17 @@
+{
+  "name": "Blockworld",
+  "hosts": [
+    "localhost",
+    "127.0.0.1",
+    "blockworld.localhost",
+    "blockworld.example"
+  ],
+  "canonical_url": "https://blockworld.example",
+  "public": {
+    "/": {
+      "title": "Blockworld",
+      "description": "Gemeinsam in vier Landschaften Blöcke bauen und Welten erkunden."
+    }
+  },
+  "icon": "/static/favicon.svg"
+}

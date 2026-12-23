@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Über Cosmos · Alela</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="about">
+  <nav class="crumbs"><a href="/">← Zurück zur Milchstraße</a></nav>
+  <h1>Natives Go im Browser</h1>
+  <p>Auf der Startseite kombiniert Cosmos serverseitig gerendertes HTML mit Go und WebAssembly. Diese Seite besteht aus HTML und CSS.</p>
+  <section class="cards">
+    <article class="card">
+      <h2>3D-Ansicht</h2>
+      <p>Ein Go-Renderer projiziert 16.000 Sterne und die Nebel in einen RGBA-Framebuffer. Maus, Touch und Tastatur steuern die Kamera.</p>
+    </article>
+    <article class="card">
+      <h2>Sterninspektor</h2>
+      <p>Go aktualisiert die Beschreibung, Entfernung und Maßeinheit der ausgewählten Region direkt auf der Seite.</p>
+    </article>
+  </section>
+</main>
+</body>
+</html>

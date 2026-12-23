@@ -1,0 +1,8 @@
+{
+  "hosts": [
+    "localhost",
+    "127.0.0.1",
+    "web-security.localhost"
+  ],
+  "icon": "/static/favicon.svg"
+}

@@ -1,0 +1,75 @@
+// Package web starts an Alela server from a site's main.go.
+package web
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"github.com/LukasLow/go-alela/pkg/security"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"time"
+)
+
+// Options configures one server. Address can be overridden with ALELA_ADDR or -addr.
+type Options struct {
+	Security   security.Options
+	Name       string
+	Address    string
+	Middleware func(http.Handler) http.Handler
+}
+
+// Handler is supplied by the compiler during initialization of the generated project.
+var Handler func() http.Handler
+
+// Run starts a listener and drains active requests on interrupt.
+func Run(opts Options) error {
+	if Handler == nil {
+		return sourceRun()
+	}
+	addr := opts.Address
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	if env := os.Getenv("ALELA_ADDR"); env != "" {
+		addr = env
+	}
+	flags := flag.NewFlagSet(opts.Name, flag.ContinueOnError)
+	flags.StringVar(&addr, "addr", addr, "HTTP listen address")
+	if err := flags.Parse(os.Args[1:]); err != nil {
+		return err
+	}
+	h := Handler()
+	if opts.Middleware != nil {
+		h = opts.Middleware(h)
+	}
+	h = security.Wrap(h, opts.Security)
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	log.Printf("%s · http://%s", opts.Name, listener.Addr())
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 90 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	exit := make(chan error, 1)
+	go func() { exit <- srv.Serve(listener) }()
+	select {
+	case err := <-exit:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	case <-ctx.Done():
+		drain, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err = srv.Shutdown(drain); err != nil {
+			return fmt.Errorf("shutdown: %w", err)
+		}
+		return nil
+	}
+}

@@ -1,0 +1,11 @@
+<props>
+  choices []option
+  selected string
+</props>
+{#each choices as choice}
+  {#if choice.Value == selected}
+    <option value={choice.Value} selected>{choice.Label}</option>
+  {:else}
+    <option value={choice.Value}>{choice.Label}</option>
+  {/if}
+{/each}

@@ -1,0 +1,201 @@
+{
+  "go": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:09:14.984Z",
+    "url": "http://127.0.0.1:8093/dyn",
+    "scores": {
+      "performance": 100,
+      "accessibility": 94,
+      "best-practices": 96,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 200.817,
+      "total-blocking-time": 0,
+      "total-byte-weight": 7086
+    },
+    "warnings": [],
+    "failed": [
+      "errors-in-console",
+      "landmark-one-main"
+    ]
+  },
+  "bun": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:09:25.329Z",
+    "url": "http://127.0.0.1:8093/dyn",
+    "scores": {
+      "performance": 100,
+      "accessibility": 94,
+      "best-practices": 96,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 201.20780000000002,
+      "total-blocking-time": 0,
+      "total-byte-weight": 6091
+    },
+    "warnings": [],
+    "failed": [
+      "errors-in-console",
+      "landmark-one-main"
+    ]
+  },
+  "sites": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:12:02.578Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 240.9606,
+      "total-blocking-time": 0,
+      "total-byte-weight": 14794
+    },
+    "warnings": [],
+    "failed": [
+      "lcp-discovery-insight",
+      "network-dependency-tree-insight"
+    ]
+  },
+  "solar": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:12:14.162Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 321.10790000000003,
+      "total-blocking-time": 174,
+      "total-byte-weight": 1428854
+    },
+    "warnings": [],
+    "failed": [
+      "valid-source-maps",
+      "unminified-javascript",
+      "cache-insight",
+      "network-dependency-tree-insight"
+    ]
+  },
+  "cosmos": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:12:25.718Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 961.5934,
+      "total-blocking-time": 22.19917499999997,
+      "total-byte-weight": 795167
+    },
+    "warnings": [],
+    "failed": [
+      "valid-source-maps",
+      "network-dependency-tree-insight"
+    ]
+  },
+  "blockworld": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:12:37.707Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 329.0236,
+      "total-blocking-time": 0,
+      "total-byte-weight": 1401331
+    },
+    "warnings": [],
+    "failed": [
+      "valid-source-maps",
+      "unminified-javascript",
+      "bf-cache",
+      "cache-insight",
+      "network-dependency-tree-insight"
+    ]
+  },
+  "werkraum": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:14:17.716Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 58
+    },
+    "metrics": {
+      "largest-contentful-paint": 280.5182,
+      "total-blocking-time": 0,
+      "total-byte-weight": 48115
+    },
+    "warnings": [],
+    "failed": [
+      "meta-description",
+      "is-crawlable",
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  },
+  "ui-kit": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:12:49.156Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 54
+    },
+    "metrics": {
+      "largest-contentful-paint": 240.5381,
+      "total-blocking-time": 0,
+      "total-byte-weight": 21257
+    },
+    "warnings": [],
+    "failed": [
+      "meta-description",
+      "is-crawlable",
+      "network-dependency-tree-insight",
+      "render-blocking-insight"
+    ]
+  },
+  "web-security": {
+    "version": "13.0.1",
+    "time": "2026-12-23T19:13:12.236Z",
+    "url": "http://127.0.0.1:8093/",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 63
+    },
+    "metrics": {
+      "largest-contentful-paint": 240.7194,
+      "total-blocking-time": 0,
+      "total-byte-weight": 7464
+    },
+    "warnings": [],
+    "failed": [
+      "is-crawlable",
+      "bf-cache",
+      "network-dependency-tree-insight"
+    ]
+  }
+}

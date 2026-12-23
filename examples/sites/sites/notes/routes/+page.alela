@@ -1,0 +1,12 @@
+<section class="hero">
+<div>
+<small>NOTIZBUCH &nbsp; / &nbsp; HERBST 2026</small>
+<h1>Unter freiem<br><em>Himmel.</em></h1>
+<p>Beobachtungen vom Wegesrand, aus dem Wald und von den Gipfeln der Alpen.</p>
+</div>
+<img alt="Grüne Bergrücken unter einer goldenen Herbstsonne" src="/static/alpen.svg">
+</section>
+<div class="line"><small>NEUE EINTRÄGE</small><small>0{len(notes)} NOTIZEN</small></div>
+{#each notes as note}
+<a class="entry" href={"/notizen/"+note.Slug}><small>{note.Category}</small><strong>{note.Title}</strong><time>{note.Date}</time><b>↗</b></a>
+{/each}

@@ -1,0 +1,20 @@
+{
+  "name": "Die Milchstraße in 3D",
+  "hosts": [
+    "localhost",
+    "127.0.0.1",
+    "cosmos.localhost",
+    "cosmos.example"
+  ],
+  "canonical_url": "https://cosmos.example",
+  "public": {
+    "/": {
+      "title": "Die Milchstraße in 3D",
+      "description": "Eine Reise zu fünf Regionen in einer Galaxie aus 16.000 Sternen."
+    },
+    "/about": {
+      "title": "Wie die Milchstraße entsteht"
+    }
+  },
+  "icon": "/static/favicon.svg"
+}

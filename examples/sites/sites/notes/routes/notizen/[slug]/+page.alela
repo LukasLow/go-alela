@@ -1,0 +1,11 @@
+<props>note *Note</props>
+<article>
+<a href="/">← Alle Notizen</a>
+{#if note!=nil}
+<small>{note.Category} · {note.Date}</small>
+<h1>{note.Title}</h1><p><em>{note.Summary}</em></p><p>{note.Text}</p>
+<a href={"/api/notizen/"+note.Slug}>JSON ansehen ↗</a>
+{:else}
+<h1>Keine Notiz gefunden.</h1>
+{/if}
+</article>

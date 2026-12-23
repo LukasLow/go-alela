@@ -1,0 +1,7 @@
+{
+  "hosts": [
+    "studio.localhost",
+    "studio.example"
+  ],
+  "icon": "/static/favicon.svg"
+}

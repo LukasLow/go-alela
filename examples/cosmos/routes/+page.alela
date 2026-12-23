@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Die Milchstraße in 3D · Alela Cosmos</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/_alela/wasm.js"></script>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="hero-canvas">
+      <canvas id="cosmos-canvas" data-wasm="cosmos" data-alela-view="canvas" tabindex="0" aria-label="3D-Ansicht der Milchstraße mit 16.000 Sternen in vier Spiralarmen"></canvas>
+    </div>
+    <div class="hero-overlay">
+      <header class="topbar">
+        <span class="brand">alela · cosmos</span>
+        <a class="nav-link" href="/about">Wie es funktioniert →</a>
+      </header>
+      <div class="hero-copy">
+        <p class="eyebrow">Nativer Go/WASM-Renderer</p>
+        <h1>Die Milchstraße in 3D</h1>
+        <p class="subtitle">
+          16.000 Sterne, vier Spiralarme, Nebel und galaktisches Zentrum — direkt in Go
+          in einen <code>wasm32</code>-Framebuffer gerendert.
+        </p>
+      </div>
+      <p class="hint">Mit der Maus ziehen zum Drehen · Mausrad zum Zoomen</p>
+    </div>
+  </section>
+
+  <section class="below">
+    <section class="inspector">
+  <div class="head">
+    <span class="tag">Go · WASM-Insel</span>
+    <span class="count" id="cosmos-count">1 / 5</span>
+  </div>
+  <div aria-live="polite"><h2 id="cosmos-region">Sagittarius A* (Galaktisches Zentrum)</h2>
+  <p class="dist">Entfernung: <span id="cosmos-distance">26670 Lichtjahre</span></p>
+  <p class="summary" id="cosmos-summary">
+    Supermassereiches Schwarzes Loch mit rund 4,3 Mio. Sonnenmassen im Herzen des zentralen Bulges.
+  </p>
+  </div>
+  <div class="actions">
+    <button type="button" id="cosmos-prev">← Vorherige Region</button>
+    <button type="button" id="cosmos-next">Nächste Region →</button>
+    <button type="button" class="secondary" id="cosmos-unit">
+      In Parsec anzeigen
+    </button>
+  </div>
+</section>
+
+    <aside class="info-panel">
+      <h2>3D-Renderer und Sterninspektor</h2>
+      <p>Der Go-Renderer projiziert die Sternpunkte und Nebel in einen RGBA-Framebuffer.
+        Ziehen und Zoomen verändern die Perspektive auf die Spiralarme und den galaktischen Balken.</p>
+      <p>Der Sterninspektor nutzt serverseitig gerendertes HTML. Go und WebAssembly steuern
+        die Regionen und rechnen Lichtjahre in Parsec um.</p>
+    </aside>
+  </section>
+</main>
+
+</body>
+</html>
