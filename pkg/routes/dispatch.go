@@ -73,12 +73,12 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 			if err := register(mux, pattern, handler); err != nil {
 				return nil, fmt.Errorf("%s: %w", route.File, err)
 			}
-			if site.Config == nil && route.Method == http.MethodGet && route.Path != "/" {
+			if route.Method == http.MethodGet && route.Path != "/" {
 				path := route.Path
 				if path == "/{$}" {
 					path = "/"
 				}
-				if (path == "/" || !strings.HasSuffix(path, "/")) && !strings.ContainsAny(path, "{%}") {
+				if isCleanPath(path) && (path == "/" || !strings.HasSuffix(path, "/")) && !strings.ContainsAny(path, "{%}") {
 					if literal == nil {
 						literal = make(map[string]endpoint)
 					}
@@ -126,7 +126,7 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 				return nil, fmt.Errorf("missing icon %q", icon)
 			}
 		}
-		staticPaths := map[string]bool{}
+		var staticPaths map[string]bool
 		if assetsFS != nil {
 			static := assets(site.Static, site.Dir)
 			for _, file := range []string{"robots.txt", "sitemap.xml", "llms.txt", "manifest.webmanifest", "favicon.svg", "favicon.ico"} {
@@ -137,43 +137,74 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 				if _, pattern := exact.Handler(req); pattern != "" {
 					continue
 				}
-				staticPaths["/"+file] = true
-				exact.HandleFunc("GET /"+file, func(w http.ResponseWriter, r *http.Request) {
+				if staticPaths == nil {
+					staticPaths = make(map[string]bool)
+				}
+				path := "/" + file
+				pattern := "GET " + path
+				fileHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					r.SetPathValue("asset", file)
 					static.ServeHTTP(w, r)
 				})
+				staticPaths[path] = true
+				exact.Handle(pattern, fileHandler)
+				if literal == nil {
+					literal = make(map[string]endpoint)
+				}
+				literal[path] = endpoint{pattern, fileHandler}
 			}
 		}
 		next := app
-		app = site.Config.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if _, pattern := exact.Handler(r); pattern != "" {
-				exact.ServeHTTP(w, r)
-				return
-			}
-			if staticPaths[r.URL.Path] {
-				if handler, pattern := mux.Handler(r); pattern == "" {
-					// Keep the method response of a registered GET asset, including
-					// any methods that application routes also allow at this path.
-					probe := &routeStatus{headers: make(http.Header)}
-					handler.ServeHTTP(probe, r)
-					allow := "GET, HEAD"
-					for method := range strings.SplitSeq(probe.Header().Get("Allow"), ", ") {
-						if method != "" && method != http.MethodGet && method != http.MethodHead {
-							allow += ", " + method
-						}
+		if len(literal) > 0 || len(staticPaths) > 0 {
+			inner := next
+			next = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && r.URL.RawPath == "" && r.RequestURI != "*" {
+					if hit, ok := literal[r.URL.Path]; ok {
+						r.Pattern = hit.pattern
+						hit.handler.ServeHTTP(w, r)
+						return
 					}
-					w.Header().Set("Allow", allow)
-					http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
-					return
+				} else if len(staticPaths) > 0 && staticPaths[r.URL.Path] {
+					if handler, pattern := exact.Handler(r); pattern != "" {
+						r.Pattern = pattern
+						handler.ServeHTTP(w, r)
+						return
+					}
+					if handler, pattern := mux.Handler(r); pattern == "" {
+						// Keep the method response of a registered GET asset, including
+						// any methods that application routes also allow at this path.
+						probe := &routeStatus{headers: make(http.Header)}
+						handler.ServeHTTP(probe, r)
+						allow := "GET, HEAD"
+						for method := range strings.SplitSeq(probe.Header().Get("Allow"), ", ") {
+							if method != "" && method != http.MethodGet && method != http.MethodHead {
+								allow += ", " + method
+							}
+						}
+						w.Header().Set("Allow", allow)
+						http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+						return
+					}
 				}
-			}
-			next.ServeHTTP(w, r)
-		}), exact)
+				inner.ServeHTTP(w, r)
+			})
+		}
+		app = site.Config.Wrap(next, exact)
 	}
 	outer := http.NewServeMux()
 	outer.Handle("/", app)
 	outer.Handle("/_alela/{asset...}", assets(site.Assets, ""))
 	outer.Handle("/static/{asset...}", assets(site.Static, site.Dir))
+	if site.Config != nil {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if canBypassOuter(r) {
+				r.Pattern = "/"
+				app.ServeHTTP(w, r)
+				return
+			}
+			outer.ServeHTTP(w, r)
+		}), nil
+	}
 	if len(literal) == 0 {
 		return outer, nil
 	}
@@ -189,6 +220,52 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 	}), nil
 }
 
+func canBypassOuter(r *http.Request) bool {
+	return r.Pattern == "" &&
+		r.RequestURI != "*" &&
+		r.Method != http.MethodConnect &&
+		r.URL.RawPath == "" &&
+		isCleanPath(r.URL.Path) &&
+		!isAssetPath(r.URL.Path)
+}
+
+func isCleanPath(p string) bool {
+	if len(p) == 0 || p[0] != '/' {
+		return false
+	}
+	if len(p) == 1 {
+		return true
+	}
+	start := 1
+	for i := 1; i <= len(p); i++ {
+		if i < len(p) && p[i] != '/' {
+			continue
+		}
+		segLen := i - start
+		if segLen == 0 {
+			return i == len(p)
+		}
+		if segLen == 1 && p[start] == '.' {
+			return false
+		}
+		if segLen == 2 && p[start] == '.' && p[start+1] == '.' {
+			return false
+		}
+		start = i + 1
+	}
+	return true
+}
+
+func isAssetPath(p string) bool {
+	if strings.HasPrefix(p, "/static") {
+		return len(p) == len("/static") || p[len("/static")] == '/'
+	}
+	if strings.HasPrefix(p, "/_alela") {
+		return len(p) == len("/_alela") || p[len("/_alela")] == '/'
+	}
+	return false
+}
+
 func register(mux *http.ServeMux, pattern string, handler http.Handler) (err error) {
 	defer func() {
 		if failure := recover(); failure != nil {
@@ -201,23 +278,71 @@ func register(mux *http.ServeMux, pattern string, handler http.Handler) (err err
 
 func withFallback(mux *http.ServeMux, fallback http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		handler, pattern := mux.Handler(r)
-		if pattern != "" {
+		if r.RequestURI == "*" {
 			mux.ServeHTTP(w, r)
 			return
 		}
-		// An empty pattern can represent either a 404 or a 405.
-		probe := &routeStatus{headers: make(http.Header)}
-		handler.ServeHTTP(probe, r)
-		if probe.code != http.StatusNotFound {
-			handler.ServeHTTP(w, r)
-			return
+		prevPattern := r.Pattern
+		probe := &fallbackProbe{ResponseWriter: w, request: r}
+		mux.ServeHTTP(probe, r)
+		if probe.notFound {
+			r.Pattern = prevPattern
+			response := &fallbackResponse{ResponseWriter: w}
+			fallback.ServeHTTP(response, r)
+			response.WriteHeader(http.StatusNotFound)
 		}
-		response := &fallbackResponse{ResponseWriter: w}
-		fallback.ServeHTTP(response, r)
-		response.WriteHeader(http.StatusNotFound)
 	})
 }
+
+type fallbackProbe struct {
+	http.ResponseWriter
+	request     *http.Request
+	headers     http.Header
+	passthrough bool
+	notFound    bool
+}
+
+func (w *fallbackProbe) Header() http.Header {
+	if w.passthrough || w.request.Pattern != "" {
+		return w.ResponseWriter.Header()
+	}
+	if w.headers == nil {
+		w.headers = make(http.Header)
+	}
+	return w.headers
+}
+
+func (w *fallbackProbe) WriteHeader(status int) {
+	if w.notFound {
+		return
+	}
+	if w.passthrough || w.request.Pattern != "" {
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
+	if status == http.StatusNotFound {
+		w.notFound = true
+		return
+	}
+	w.passthrough = true
+	dst := w.ResponseWriter.Header()
+	for key, values := range w.headers {
+		dst[key] = values
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (w *fallbackProbe) Write(body []byte) (int, error) {
+	if w.notFound {
+		return len(body), nil
+	}
+	if !w.passthrough && w.request.Pattern == "" {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(body)
+}
+
+func (w *fallbackProbe) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 type routeStatus struct {
 	headers http.Header
