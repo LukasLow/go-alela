@@ -110,3 +110,46 @@ func TestWebUntypedNil(t *testing.T) {
 		}
 	}
 }
+
+func TestWebTextWriteOrder(t *testing.T) {
+	code, err := CompileWeb("order.alela", []byte(`<go>next := props["next"].(func() string)</go>A{next()}B{next()}`), "views", "Order")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	view, test := filepath.Join(dir, "view.go"), filepath.Join(dir, "view_test.go")
+	if err := os.WriteFile(view, code, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(test, []byte(`package views
+
+import (
+	"io"
+	"strings"
+	"testing"
+)
+
+type sink struct{ events []string }
+
+func (s *sink) Write(p []byte) (int, error) {
+	s.events = append(s.events, string(p))
+	if len(s.events) == 3 {
+		return 0, io.ErrClosedPipe
+	}
+	return len(p), nil
+}
+func TestOrder(t *testing.T) {
+	s := new(sink)
+	next := func() string { s.events = append(s.events, "eval"); return "<&" }
+	err := Order(s, nil, map[string]any{"next": next})
+	if err != io.ErrClosedPipe || strings.Join(s.events, "/") != "A/eval/&lt;&amp;" {
+		t.Fatal(err, s.events)
+	}
+}
+`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("go", "test", view, test).CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, out, code)
+	}
+}
