@@ -1,0 +1,18 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela/pkg/security
+cpu: Apple M1 Max
+BenchmarkWrap/HTML-10         	  500094	       799.2 ns/op	     920 B/op	       9 allocs/op
+BenchmarkWrap/HTML-10         	  520732	       806.8 ns/op	     920 B/op	       9 allocs/op
+BenchmarkWrap/HTML-10         	  521024	       808.2 ns/op	     920 B/op	       9 allocs/op
+BenchmarkWrap/HTML-10         	  532465	       803.8 ns/op	     920 B/op	       9 allocs/op
+BenchmarkWrap/API-10          	  578425	       736.0 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/API-10          	  566912	       749.3 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/API-10          	  579186	       741.9 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/API-10          	  555960	       738.7 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/CSS-10          	  588840	       745.6 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/CSS-10          	  558727	       757.9 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/CSS-10          	  598090	       753.8 ns/op	     904 B/op	       8 allocs/op
+BenchmarkWrap/CSS-10          	  585324	       745.9 ns/op	     904 B/op	       8 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela/pkg/security	5.203s

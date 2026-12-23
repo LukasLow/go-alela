@@ -2,7 +2,9 @@
 
 ## Paired HTTP cases
 
-[Paired measurements and raw data](results/paired.md)
+[HTTP optimization rounds](results/http-rounds/README.md) · [Initial paired measurements](results/paired.md)
+
+Use `--baseline PATH` with a trusted Linux server binary built from the same fixture for three-way comparisons. Use a multiple of three rounds to balance order. The optional [transport probe](transport_probe.py) builds a diagnostic binary with a temporary standard-library overlay. It is separate from the stock results.
 
 Run from the checkout root with Docker, Go and Python 3.10+. No host ports are opened.
 

@@ -1,0 +1,40 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela
+cpu: Apple M1 Max
+BenchmarkProducts/GET/dyn-10         	   92745	      5493 ns/op	    1023 B/op	      14 allocs/op
+BenchmarkProducts/GET/-10            	  519936	      1110 ns/op	     936 B/op	      10 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela	1.357s
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela
+cpu: Apple M1 Max
+BenchmarkProducts/GET/dyn-10         	   99476	      5517 ns/op	    1023 B/op	      14 allocs/op
+BenchmarkProducts/GET/-10            	  490714	      1101 ns/op	     936 B/op	      10 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela	1.190s
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela
+cpu: Apple M1 Max
+BenchmarkProducts/GET/dyn-10         	   96382	      5483 ns/op	    1024 B/op	      14 allocs/op
+BenchmarkProducts/GET/-10            	  501550	      1131 ns/op	     936 B/op	      10 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela	1.199s
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela
+cpu: Apple M1 Max
+BenchmarkProducts/GET/dyn-10         	   98850	      5430 ns/op	    1023 B/op	      14 allocs/op
+BenchmarkProducts/GET/-10            	  514381	      1044 ns/op	     936 B/op	      10 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela	1.178s
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela
+cpu: Apple M1 Max
+BenchmarkProducts/GET/dyn-10         	   97306	      5631 ns/op	    1023 B/op	      14 allocs/op
+BenchmarkProducts/GET/-10            	  526550	      1048 ns/op	     936 B/op	      10 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela	1.204s
