@@ -69,7 +69,8 @@ func Wrap(next http.Handler, opts Options) http.Handler {
 	if opts.MaxBodyBytes <= 0 {
 		opts.MaxBodyBytes = DefaultMaxBodyBytes
 	}
-	suffix := ""
+	suffix := "'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';" +
+		" base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 	if opts.RequireTrustedTypes {
 		suffix += "; require-trusted-types-for 'script'; trusted-types alela"
 	}
@@ -156,6 +157,14 @@ type profileWriter struct {
 	committed       bool
 }
 
+// firstHeader is Header.Get for keys already in canonical form.
+func firstHeader(h http.Header, canonicalKey string) string {
+	if values := h[canonicalKey]; len(values) != 0 {
+		return values[0]
+	}
+	return ""
+}
+
 func (w *profileWriter) securityHeaders() {
 	headers := w.Header()
 	nonce := Nonce(w.request)
@@ -164,9 +173,7 @@ func (w *profileWriter) securityHeaders() {
 		wasm = " 'wasm-unsafe-eval'"
 	}
 	csp := "default-src 'self'; script-src 'self' 'nonce-" + nonce + "'" + wasm +
-		"; script-src-attr 'none'; style-src 'self' 'nonce-" + nonce +
-		"'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';" +
-		" base-uri 'none'; form-action 'self'; frame-ancestors 'none'" + w.suffix
+		"; script-src-attr 'none'; style-src 'self' 'nonce-" + nonce + w.suffix
 	header := "Content-Security-Policy"
 	if w.mode == ReportOnly {
 		delete(headers, "Content-Security-Policy")
@@ -189,11 +196,11 @@ func (w *profileWriter) securityHeaders() {
 	} else {
 		delete(headers, "Strict-Transport-Security")
 	}
-	contentType := strings.ToLower(headers.Get("Content-Type"))
-	cookies := len(headers["Set-Cookie"]) != 0 || w.request.Header.Get("Cookie") != ""
+	contentType := strings.ToLower(firstHeader(headers, "Content-Type"))
+	cookies := len(headers["Set-Cookie"]) != 0 || firstHeader(w.request.Header, "Cookie") != ""
 	if strings.HasPrefix(contentType, "text/html") ||
 		strings.HasPrefix(contentType, "application/xhtml+xml") ||
-		cookies || w.request.Header.Get("Authorization") != "" {
+		cookies || firstHeader(w.request.Header, "Authorization") != "" {
 		headers.Set("Cache-Control", "private, no-store")
 		if cookies {
 			headers.Add("Vary", "Cookie")
@@ -212,8 +219,9 @@ func (w *profileWriter) WriteHeader(status int) {
 
 func (w *profileWriter) Write(p []byte) (int, error) {
 	if !w.committed {
-		if w.Header().Get("Content-Type") == "" && w.Header().Get("Content-Encoding") == "" && len(p) > 0 {
-			w.Header().Set("Content-Type", http.DetectContentType(p))
+		headers := w.Header()
+		if firstHeader(headers, "Content-Type") == "" && firstHeader(headers, "Content-Encoding") == "" && len(p) > 0 {
+			headers.Set("Content-Type", http.DetectContentType(p))
 		}
 		w.WriteHeader(http.StatusOK)
 	}

@@ -27,16 +27,10 @@ func New(sites []Site, resolve func(Site, Route) http.Handler) (http.Handler, er
 		handlers[index] = handler
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		host, err := normalizeHost(r.Host)
-		if err == nil {
-			index, ok := hosts[host]
-			if !ok {
-				index, ok = hosts["*"]
-			}
-			if ok {
-				handlers[index].ServeHTTP(w, r)
-				return
-			}
+		index, ok := lookupHost(hosts, r.Host)
+		if ok {
+			handlers[index].ServeHTTP(w, r)
+			return
 		}
 		http.Error(w, http.StatusText(http.StatusMisdirectedRequest), http.StatusMisdirectedRequest)
 	}), nil
@@ -259,44 +253,83 @@ func indexHosts(sites []Site) (map[string]int, error) {
 	return hosts, nil
 }
 
+func lookupHost(hosts map[string]int, authority string) (int, bool) {
+	// Only DNS names are valid verbatim keys. The wildcard is configuration
+	// syntax and IPv6 keys have had their required brackets removed.
+	if authority != "*" && !strings.Contains(authority, ":") {
+		if index, ok := hosts[authority]; ok {
+			return index, true
+		}
+	}
+	host, err := normalizeHost(authority)
+	if err != nil {
+		return 0, false
+	}
+	index, ok := hosts[host]
+	if !ok {
+		index, ok = hosts["*"]
+	}
+	return index, ok
+}
+
 func normalizeHost(authority string) (string, error) {
 	bad := func() error { return fmt.Errorf("invalid host %q", authority) }
-	host := authority
-	if strings.HasPrefix(host, "[") || strings.Contains(host, ":") {
-		if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
-			host = host[1 : len(host)-1]
+	var host, port string
+	var hasPort bool
+	bracketed := strings.HasPrefix(authority, "[")
+	if bracketed {
+		if strings.HasSuffix(authority, "]") {
+			host = authority[1 : len(authority)-1]
 		} else {
-			var port string
 			var err error
-			host, port, err = net.SplitHostPort(host)
-			if err != nil || port == "" || strings.Trim(port, "0123456789") != "" {
+			host, port, err = net.SplitHostPort(authority)
+			if err != nil {
 				return "", bad()
 			}
-			if _, err := strconv.ParseUint(port, 10, 16); err != nil {
-				return "", bad()
-			}
+			hasPort = true
 		}
-		if strings.HasPrefix(authority, "[") {
-			ip, err := netip.ParseAddr(host)
-			if err != nil || !ip.Is6() || ip.Zone() != "" {
-				return "", bad()
-			}
-			return ip.String(), nil
+	} else {
+		host, port, hasPort = strings.Cut(authority, ":")
+	}
+	if hasPort {
+		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+			return "", bad()
 		}
+	}
+	if bracketed {
+		ip, err := netip.ParseAddr(host)
+		if err != nil || !ip.Is6() || ip.Zone() != "" {
+			return "", bad()
+		}
+		return ip.String(), nil
 	}
 	host = strings.TrimSuffix(host, ".")
 	if len(host) == 0 || len(host) > 253 {
 		return "", bad()
 	}
-	for label := range strings.SplitSeq(host, ".") {
-		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
-			return "", bad()
-		}
-		for _, char := range []byte(label) {
-			if !(char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || char == '-') {
+	start := 0
+	uppercase := false
+	for i := 0; i < len(host); i++ {
+		c := host[i]
+		switch {
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case c >= 'A' && c <= 'Z':
+			uppercase = true
+		case c == '-' && i != start:
+		case c == '.':
+			if i == start || i-start > 63 || host[i-1] == '-' {
 				return "", bad()
 			}
+			start = i + 1
+		default:
+			return "", bad()
 		}
+	}
+	if start == len(host) || len(host)-start > 63 || host[len(host)-1] == '-' {
+		return "", bad()
+	}
+	if !uppercase {
+		return host, nil
 	}
 	return strings.ToLower(host), nil
 }

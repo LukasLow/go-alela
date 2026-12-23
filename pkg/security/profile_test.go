@@ -238,6 +238,7 @@ func BenchmarkWrap(b *testing.B) {
 		// Match the cached response size from benchmarks/ssr/go.
 		{"HTML", "text/html; charset=utf-8", 5598},
 		{"API", "application/json", 128},
+		{"CSS", "text/css; charset=utf-8", 512},
 	} {
 		b.Run(tc.name, func(b *testing.B) {
 			body := make([]byte, tc.size)
