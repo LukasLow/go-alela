@@ -73,7 +73,7 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 			if err := register(mux, pattern, handler); err != nil {
 				return nil, fmt.Errorf("%s: %w", route.File, err)
 			}
-			if site.Config == nil && route.Method == http.MethodGet && route.Path != "/" {
+			if route.Method == http.MethodGet && route.Path != "/" {
 				path := route.Path
 				if path == "/{$}" {
 					path = "/"
@@ -146,11 +146,22 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 		}
 		next := app
 		app = site.Config.Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if _, pattern := exact.Handler(r); pattern != "" {
-				exact.ServeHTTP(w, r)
-				return
+			// The outer mux has already cleaned the path. Keep direct GETs
+			// inside publication middleware so handlers see the document.
+			if r.Method == http.MethodGet && r.URL.RawPath == "" {
+				if hit, ok := literal[r.URL.Path]; ok {
+					r.Pattern = hit.pattern
+					hit.handler.ServeHTTP(w, r)
+					return
+				}
 			}
+			// Only discovery files can be registered in exact but absent
+			// from mux. They take precedence over wildcard routes.
 			if staticPaths[r.URL.Path] {
+				if _, pattern := exact.Handler(r); pattern != "" {
+					exact.ServeHTTP(w, r)
+					return
+				}
 				if handler, pattern := mux.Handler(r); pattern == "" {
 					// Keep the method response of a registered GET asset, including
 					// any methods that application routes also allow at this path.
@@ -174,7 +185,7 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 	outer.Handle("/", app)
 	outer.Handle("/_alela/{asset...}", assets(site.Assets, ""))
 	outer.Handle("/static/{asset...}", assets(site.Static, site.Dir))
-	if len(literal) == 0 {
+	if site.Config != nil || len(literal) == 0 {
 		return outer, nil
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
