@@ -1,0 +1,1 @@
+{"hosts": ["example.test"], "canonical_url": "https://example.test", "public": {"/": {"title": "Homepage"}}, "health": true, "manifest": true, "name": "Acme"}

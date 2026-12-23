@@ -1,0 +1,9 @@
+[
+  {"Name":"homepage","URL":"https://example.test/","Status":200,"Contains":"Service overview"},
+  {"Name":"escaped-id","URL":"https://example.test/products/A%26B","Status":200,"Contains":"Product A&amp;B"},
+  {"Name":"status-api","URL":"https://example.test/api/v1/status","Status":200,"WantHeaders":{"Content-Type":"application/json"},"Body":"{\"status\":\"ok\"}\n"},
+  {"Name":"post","Method":"POST","URL":"https://example.test/api/echo","RequestBody":"A & B","Status":201,"Body":"A & B"},
+  {"Name":"wrong-method","URL":"https://example.test/api/echo","Status":405},
+  {"Name":"shared","URL":"https://example.test/static/brand.txt","Status":200,"Body":"shared asset"},
+  {"Name":"unknown","URL":"https://example.test/missing","Status":404}
+]

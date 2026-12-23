@@ -16,21 +16,26 @@ import (
 // func(w io.Writer, r *http.Request, props map[string]any) error.
 // Templates contain executable Go code and must come from trusted authors.
 func Compile(filename string, source []byte, packageName, functionName string) ([]byte, error) {
-	return compile(filename, source, packageName, functionName, false)
+	return compile(filename, source, packageName, functionName, false, nil)
 }
 
 // CompileWeb binds trusted script and style elements to the response nonce.
 func CompileWeb(filename string, source []byte, packageName, functionName string) ([]byte, error) {
-	return compile(filename, source, packageName, functionName, true)
+	return compile(filename, source, packageName, functionName, true, nil)
 }
-func compile(filename string, source []byte, packageName, functionName string, web bool) ([]byte, error) {
+
+// CompileWebModules records external browser modules referenced by script tags.
+func CompileWebModules(filename string, source []byte, packageName, functionName string, modules map[string]bool) ([]byte, error) {
+	return compile(filename, source, packageName, functionName, true, modules)
+}
+func compile(filename string, source []byte, packageName, functionName string, web bool, modules map[string]bool) ([]byte, error) {
 	if !validName(packageName) || !validName(functionName) || functionName == "init" {
 		return nil, fmt.Errorf("%s: invalid package or renderer name", filename)
 	}
 	if !utf8.Valid(source) {
 		return nil, fmt.Errorf("%s: invalid UTF-8", filename)
 	}
-	p := &compiler{code: new(strings.Builder), web: web, collecting: true, file: filename, src: string(source), imports: map[string]string{}, names: map[string]bool{}}
+	p := &compiler{external: modules, code: new(strings.Builder), web: web, collecting: true, file: filename, src: string(source), imports: map[string]string{}, names: map[string]bool{}}
 	if err := p.body("", 0); err != nil {
 		return nil, err
 	}
@@ -59,6 +64,7 @@ func compile(filename string, source []byte, packageName, functionName string, w
 }
 
 type compiler struct {
+	external                           map[string]bool
 	wasmScript                         bool
 	web                                bool
 	file, src                          string

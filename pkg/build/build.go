@@ -98,15 +98,11 @@ func Generate(ctx context.Context, root, dir string, sites []routes.Site) error 
 			return err
 		}
 	}
-	t, err := template.New("main").Parse(entry)
-	if err != nil {
-		return err
+	imports := make([]string, len(sites))
+	for i := range sites {
+		imports[i] = fmt.Sprintf("%s/generated/site%d", module, i)
 	}
-	var buf bytes.Buffer
-	if err = t.Execute(&buf, sites); err != nil {
-		return err
-	}
-	data, err := format.Source(bytes.ReplaceAll(buf.Bytes(), []byte(framework+"/generated/"), []byte(module+"/generated/")))
+	data, err := routerSource(sites, imports, false)
 	if err != nil {
 		return err
 	}
@@ -215,3 +211,22 @@ func main() {
  }
 }
 `
+
+func routerSource(sites []routes.Site, imports []string, project bool) ([]byte, error) {
+	t, err := template.New("main").Parse(entry)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	if project {
+		buf.WriteString(generatedHeader)
+	}
+	if err = t.Execute(&buf, struct {
+		Sites   []routes.Site
+		Imports []string
+		Project bool
+	}{sites, imports, project}); err != nil {
+		return nil, err
+	}
+	return format.Source(buf.Bytes())
+}

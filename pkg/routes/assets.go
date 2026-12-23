@@ -21,7 +21,7 @@ func assets(embedded fs.FS, siteDir string) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		for _, part := range strings.Split(name, "/") {
+		for part := range strings.SplitSeq(name, "/") {
 			if strings.HasPrefix(part, ".") {
 				http.NotFound(w, r)
 				return
@@ -58,29 +58,12 @@ func assets(embedded fs.FS, siteDir string) http.Handler {
 			return
 		}
 		if embedded != nil && siteDir == "" && strings.HasSuffix(name, ".wasm") {
-			if raw, err := fs.ReadFile(files, name+".gz"); err == nil {
-				w.Header().Set("Vary", "Accept-Encoding")
-				w.Header().Set("Content-Type", "application/wasm")
-				for part := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
-					if strings.TrimSpace(part) == "gzip" {
-						w.Header().Set("Content-Encoding", "gzip")
-						w.Header().Set("Content-Length", strconv.Itoa(len(raw)))
-						if r.Method == "GET" {
-							w.Write(raw)
-						}
-						return
-					}
-				}
-				reader, err := gzip.NewReader(bytes.NewReader(raw))
-				if err != nil {
-					http.Error(w, "Invalid WASM asset", 500)
+			if file, err := files.Open(name + ".gz"); err == nil {
+				defer file.Close()
+				if info, err := file.Stat(); err == nil && info.Mode().IsRegular() {
+					serveCompressedWASM(w, r, file, info.Size())
 					return
 				}
-				defer reader.Close()
-				if r.Method == "GET" {
-					io.Copy(w, reader)
-				}
-				return
 			}
 		}
 		file, err := files.Open(name)
@@ -109,4 +92,29 @@ func assets(embedded fs.FS, siteDir string) http.Handler {
 		}
 		http.ServeContent(w, r, path.Base(name), info.ModTime(), content)
 	})
+}
+
+// Stream the embedded representation without allocating a copy of the whole module.
+func serveCompressedWASM(w http.ResponseWriter, r *http.Request, file io.Reader, size int64) {
+	w.Header().Set("Vary", "Accept-Encoding")
+	w.Header().Set("Content-Type", "application/wasm")
+	for part := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
+		if strings.TrimSpace(part) == "gzip" {
+			w.Header().Set("Content-Encoding", "gzip")
+			w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+			if r.Method == "GET" {
+				io.Copy(w, file)
+			}
+			return
+		}
+	}
+	reader, err := gzip.NewReader(file)
+	if err != nil {
+		http.Error(w, "Invalid WASM asset", 500)
+		return
+	}
+	defer reader.Close()
+	if r.Method == "GET" {
+		io.Copy(w, reader)
+	}
 }

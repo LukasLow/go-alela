@@ -1,0 +1,25 @@
+[
+  {
+    "Name": "app",
+    "URL": "http://example.test/static/logo.txt",
+    "Status": 200,
+    "Body": "app"
+  },
+  {
+    "Name": "api",
+    "URL": "http://api.example.test:8081/static/logo.txt",
+    "Status": 200,
+    "Body": "api"
+  },
+  {
+    "Name": "unconfigured",
+    "URL": "http://unknown.test/",
+    "Status": 421
+  },
+  {
+    "Name": "no-public-pages",
+    "URL": "http://example.test/robots.txt",
+    "Status": 200,
+    "Body": "User-agent: *\nDisallow: /\n"
+  }
+]

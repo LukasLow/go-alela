@@ -70,6 +70,17 @@ func (p *compiler) attribute(key string, component bool, tag string) error {
 		return p.fail("missing value for %q", key)
 	}
 	if !dynamic {
+		if tag == "script" && key == "src" && strings.HasPrefix(raw.String(), "/_alela/external/") {
+			name := strings.TrimPrefix(raw.String(), "/_alela/external/")
+			id, ok := strings.CutSuffix(name, ".mjs")
+			if !ok || id == "" || strings.Trim(id, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != "" {
+				return p.fail("invalid external WASM module %q", name)
+			}
+			if p.external != nil {
+				p.external[id] = true
+			}
+			p.wasmScript = true
+		}
 		if key == "src" && raw.String() == "/_alela/wasm.js" {
 			p.wasmScript = true
 		}

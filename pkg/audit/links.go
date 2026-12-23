@@ -114,6 +114,10 @@ func (inv inventory) target(site routes.Site, base *url.URL, raw string, unresol
 	path := target.Path
 	if strings.HasPrefix(path, "/_alela/") {
 		name := strings.TrimPrefix(path, "/_alela/")
+		if id, ok := strings.CutPrefix(name, "external/"); ok && strings.HasSuffix(id, ".mjs") && !strings.Contains(id, "/") {
+			// The project bundler resolves each literal script import and checks the named artifact.
+			return ""
+		}
 		switch name {
 		case "live.js", "wasm.js":
 			return ""
