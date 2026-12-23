@@ -69,12 +69,19 @@ func Wrap(next http.Handler, opts Options) http.Handler {
 	if opts.MaxBodyBytes <= 0 {
 		opts.MaxBodyBytes = DefaultMaxBodyBytes
 	}
+	suffix := ""
+	if opts.RequireTrustedTypes {
+		suffix += "; require-trusted-types-for 'script'; trusted-types alela"
+	}
+	if opts.ReportURI != "" {
+		suffix += "; report-uri " + opts.ReportURI
+	}
 	hosts := append([]string(nil), opts.Hosts...)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce := rand.Text()
 		profile := requestPolicy{nonce, opts.HSTS || opts.BehindTLSProxy || r.TLS != nil}
 		r = r.WithContext(context.WithValue(r.Context(), profileKey{}, profile))
-		out := &profileWriter{ResponseWriter: w, policy: opts, request: r}
+		out := &profileWriter{ResponseWriter: w, request: r, allowWASM: opts.AllowWASM, mode: opts.Mode, hsts: opts.HSTS, suffix: suffix}
 		defer func() {
 			if failure := recover(); failure != nil {
 				if failure == http.ErrAbortHandler || out.committed {
@@ -142,33 +149,30 @@ func (s *Sessions) Middleware(next http.Handler) http.Handler {
 
 type profileWriter struct {
 	http.ResponseWriter
-	policy    Options
-	request   *http.Request
-	committed bool
+	suffix          string
+	mode            Mode
+	hsts, allowWASM bool
+	request         *http.Request
+	committed       bool
 }
 
 func (w *profileWriter) securityHeaders() {
 	headers := w.Header()
 	nonce := Nonce(w.request)
 	wasm := ""
-	if w.policy.AllowWASM {
+	if w.allowWASM {
 		wasm = " 'wasm-unsafe-eval'"
 	}
 	csp := "default-src 'self'; script-src 'self' 'nonce-" + nonce + "'" + wasm +
 		"; script-src-attr 'none'; style-src 'self' 'nonce-" + nonce +
 		"'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';" +
-		" base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-	if w.policy.RequireTrustedTypes {
-		csp += "; require-trusted-types-for 'script'; trusted-types alela"
-	}
-	if w.policy.ReportURI != "" {
-		csp += "; report-uri " + w.policy.ReportURI
-	}
-	headers.Del("Content-Security-Policy")
-	headers.Del("Content-Security-Policy-Report-Only")
+		" base-uri 'none'; form-action 'self'; frame-ancestors 'none'" + w.suffix
 	header := "Content-Security-Policy"
-	if w.policy.Mode == ReportOnly {
-		header += "-Report-Only"
+	if w.mode == ReportOnly {
+		delete(headers, "Content-Security-Policy")
+		header = "Content-Security-Policy-Report-Only"
+	} else {
+		delete(headers, "Content-Security-Policy-Report-Only")
 	}
 	// Keep one backing array per response. Full slice expressions prevent
 	// Header.Add on one key from overwriting another key or another request.
@@ -180,16 +184,18 @@ func (w *profileWriter) securityHeaders() {
 	headers["Cross-Origin-Opener-Policy"] = values[4:5:5]
 	headers["Cross-Origin-Resource-Policy"] = values[5:6:6]
 	headers["Permissions-Policy"] = values[6:7:7]
-	headers.Del("Strict-Transport-Security")
-	if w.policy.HSTS {
+	if w.hsts {
 		headers.Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
+	} else {
+		delete(headers, "Strict-Transport-Security")
 	}
-	if strings.HasPrefix(strings.ToLower(headers.Get("Content-Type")), "text/html") ||
-		strings.HasPrefix(strings.ToLower(headers.Get("Content-Type")), "application/xhtml+xml") ||
-		len(headers.Values("Set-Cookie")) != 0 || w.request.Header.Get("Authorization") != "" ||
-		w.request.Header.Get("Cookie") != "" {
+	contentType := strings.ToLower(headers.Get("Content-Type"))
+	cookies := len(headers["Set-Cookie"]) != 0 || w.request.Header.Get("Cookie") != ""
+	if strings.HasPrefix(contentType, "text/html") ||
+		strings.HasPrefix(contentType, "application/xhtml+xml") ||
+		cookies || w.request.Header.Get("Authorization") != "" {
 		headers.Set("Cache-Control", "private, no-store")
-		if w.request.Header.Get("Cookie") != "" || len(headers.Values("Set-Cookie")) != 0 {
+		if cookies {
 			headers.Add("Vary", "Cookie")
 		}
 	}
@@ -291,7 +297,7 @@ func EnableWASM(w http.ResponseWriter) {
 	for w != nil {
 		if profile, ok := w.(*profileWriter); ok {
 			if !profile.committed {
-				profile.policy.AllowWASM = true
+				profile.allowWASM = true
 			}
 			return
 		}

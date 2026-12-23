@@ -181,3 +181,77 @@ func TestResponseHeaderOwnership(t *testing.T) {
 		t.Fatal("shared backing store across requests")
 	}
 }
+
+func TestProfileCacheAndPolicyHeaders(t *testing.T) {
+	for _, tc := range []struct {
+		name, contentType, requestHeader string
+		setCookie, private, vary         bool
+	}{
+		{"public", "application/json", "", false, false, false},
+		{"authorized", "application/json", "Authorization", false, true, false},
+		{"cookie", "application/json", "Cookie", false, true, true},
+		{"set-cookie", "application/json", "", true, true, true},
+		{"xhtml", "Application/XHTML+XML; charset=utf-8", "", false, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", tc.contentType)
+				w.Header().Set("Cache-Control", "public")
+				w.Header().Set("Content-Security-Policy-Report-Only", "default-src *")
+				if tc.setCookie {
+					w.Header().Set("Set-Cookie", "foo=bar")
+				}
+			}), Options{RequireTrustedTypes: true, ReportURI: "/reports"})
+			r := httptest.NewRequest("GET", "https://example.test/", nil)
+			if tc.requestHeader != "" {
+				r.Header.Set(tc.requestHeader, "foo=bar")
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			h := w.Header()
+			wantCache := "public"
+			if tc.private {
+				wantCache = "private, no-store"
+			}
+			if h.Get("Cache-Control") != wantCache || (h.Get("Vary") == "Cookie") != tc.vary ||
+				h.Get("Content-Security-Policy-Report-Only") != "" ||
+				!strings.HasSuffix(h.Get("Content-Security-Policy"), "; require-trusted-types-for 'script'; trusted-types alela; report-uri /reports") {
+				t.Fatalf("headers %v", h)
+			}
+		})
+	}
+}
+
+type benchResponse struct {
+	header http.Header
+	io.Writer
+}
+
+func (w benchResponse) Header() http.Header { return w.header }
+func (w benchResponse) WriteHeader(int)     {}
+
+func BenchmarkWrap(b *testing.B) {
+	for _, tc := range []struct {
+		name, contentType string
+		size              int
+	}{
+		// Match the cached response size from benchmarks/ssr/go.
+		{"HTML", "text/html; charset=utf-8", 5598},
+		{"API", "application/json", 128},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			body := make([]byte, tc.size)
+			handler := Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", tc.contentType)
+				w.Write(body)
+			}), Options{})
+			r := httptest.NewRequest("GET", "http://example.test/", nil)
+			w := benchResponse{make(http.Header), io.Discard}
+			b.ReportAllocs()
+			for b.Loop() {
+				clear(w.header)
+				handler.ServeHTTP(w, r)
+			}
+		})
+	}
+}

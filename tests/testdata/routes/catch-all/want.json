@@ -1,0 +1,44 @@
+[
+  {
+    "Name": "health",
+    "URL": "http://example.test/healthz",
+    "Status": 200,
+    "Body": "{\"status\":\"ok\"}"
+  },
+  {
+    "Name": "robots",
+    "URL": "http://example.test/robots.txt",
+    "Status": 200,
+    "Body": "User-agent: *\nDisallow: /internal\n"
+  },
+  {
+    "Name": "icon",
+    "URL": "http://example.test/favicon.ico",
+    "Status": 200,
+    "Body": "icon fixture"
+  },
+  {
+    "Name": "sitemap",
+    "URL": "http://example.test/sitemap.xml",
+    "Status": 200,
+    "Contains": "<loc>https://example.test/</loc>"
+  },
+  {
+    "Name": "llms",
+    "URL": "http://example.test/llms.txt",
+    "Status": 200,
+    "Contains": "# Acme"
+  },
+  {
+    "Name": "manifest",
+    "URL": "http://example.test/manifest.webmanifest",
+    "Status": 200,
+    "Contains": "\"name\":\"Acme\""
+  },
+  {
+    "Name": "article",
+    "URL": "http://example.test/hello",
+    "Status": 200,
+    "Contains": "default GET /{"
+  }
+]

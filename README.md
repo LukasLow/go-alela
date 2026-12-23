@@ -7,7 +7,23 @@ examples use only the Go standard library.
 
 [Web contract](.spec/01-web.md) · [Port status](.spec/02-port-status.md) · [Publication and security](.spec/03-publication.md) · [Benchmarks](benchmarks/results/README.md)
 
-## Quick start
+## Start a Go application
+
+Run these commands from the framework checkout with Go 1.27.4 or newer.
+
+```sh
+make build
+.bin/alela init /tmp/my-workspace
+.bin/alela dev /tmp/my-workspace
+```
+
+This creates a small dashboard, a JSON status endpoint and a Go module with a local replacement for this checkout. Set `ALELA_SOURCE` to the checkout if the CLI cannot locate it. Update the replacement when moving the project. Use an empty target directory.
+
+Edit `alela/routes/www/+page.alela` and `alela/static/www/style.css`. The declaration `GET status.Show` in `alela/routes/www/api/v1/status/+api.alela` binds a standard HTTP handler in `pkg/status`. Each additional route line binds a different method. Use one directory per site under `alela/routes`. With multiple sites, provide `alela/sites/<site>.json` with explicit hosts for each. The current server listens on one address. The www and app sites inherit public static files and components from their respective `+shared` directories, with local files taking precedence. Keep private data outside these directories.
+
+`alela bundle DIR` refreshes the generated `alela/bundle.go` and `alela/zz_output`. Keep both together for plain `go build .`. The build, dev, check and run commands refresh them automatically. During dev a bounded in-memory cache reuses unchanged view code. A manifest protects locally changed outputs from replacement. A dirty generated directory requires moving your changes aside before regeneration. Use one bundler at a time.
+
+## Quick start with the original layout
 
 Use Go 1.27.4 or newer. From this checkout run the following commands.
 
@@ -193,3 +209,5 @@ Treat templates, server source and static scripts as trusted code. The built
 server binds to loopback by default. For deployment use HTTPS, explicit host
 configuration, secure cookies, authentication, rate limiting and appropriate
 storage. Review the [port status](.spec/02-port-status.md) before migration.
+
+See [external WASM projects](.spec/05-external-wasm.md) for per-module Makefiles, Rust bindings and a Go SHA-256 example.

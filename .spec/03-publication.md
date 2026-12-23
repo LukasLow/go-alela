@@ -30,3 +30,7 @@ Use [signed claims](../pkg/security/CLAIMS.md) for readable expiring state and
 [server sessions](../pkg/session/README.md) for private data. Enable CSRF
 validation on write actions. The default origin guard permits clients with
 no browser origin metadata, so it cannot establish a caller's identity.
+
+## Review guides
+
+Use the [security checklist](security/README.md) and [site completeness checklist](completeness/README.md) for a release review. The [SaaS layout and incremental build proposal](04-project-layout.md) describes future conventions.

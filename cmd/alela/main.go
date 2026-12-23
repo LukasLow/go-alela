@@ -20,6 +20,8 @@ import (
 )
 
 const usage = `Alela Go · web compiler
+  alela init [DIR]
+  alela bundle [DIR]
   alela new NAME
   alela routes [DIR]
   alela check [--strict] [--secret-env NAME] [DIR]
@@ -75,7 +77,28 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if _, e := os.Stat(filepath.Join(root, "alela", "routes")); e == nil && (op == "routes" || op == "generate" || strict) {
+		if op == "generate" {
+			return fmt.Errorf("use alela bundle for projects with alela/routes")
+		}
+		if err := build.WithProjectInputs(ctx, root, func(dir, module string, ids []string) error {
+			if op == "routes" {
+				return run(ctx, []string{"routes", dir})
+			}
+			return strictCheck(ctx, dir, secretEnv)
+		}); err != nil {
+			return err
+		}
+		if op == "routes" {
+			return nil
+		}
+		strict = false
+	}
 	switch op {
+	case "init":
+		return initProject(ctx, root)
+	case "bundle":
+		return build.Bundle(ctx, root)
 	case "routes", "generate":
 		sites, err := routes.Scan(root)
 		if err != nil {
@@ -102,22 +125,15 @@ func run(ctx context.Context, args []string) error {
 		if *output == "" {
 			*output = filepath.Join(root, ".alela", "server")
 		}
-		if err = build.Build(ctx, root, *output); err != nil {
+		if err = projectBuild(ctx, root, *output, nil); err != nil {
 			return err
 		}
 		fmt.Println(*output)
 		return nil
 	case "check", "run", "dev":
 		if strict {
-			findings, err := audit.Check(ctx, root, audit.Options{SecretEnv: secretEnv})
-			if err != nil {
+			if err := strictCheck(ctx, root, secretEnv); err != nil {
 				return err
-			}
-			if len(findings) > 0 {
-				for _, finding := range findings {
-					fmt.Fprintln(os.Stderr, finding)
-				}
-				return fmt.Errorf("strict check found %d release issues", len(findings))
 			}
 		}
 		dir, err := os.MkdirTemp("", "alela-run-*")
@@ -125,8 +141,12 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		defer os.RemoveAll(dir)
+		var cache *build.ViewCache
+		if op == "dev" {
+			cache = new(build.ViewCache)
+		}
 		bin := filepath.Join(dir, "server")
-		if err = build.Build(ctx, root, bin); err != nil {
+		if err = projectBuild(ctx, root, bin, cache); err != nil {
 			return err
 		}
 		if op == "check" {
@@ -136,15 +156,18 @@ func run(ctx context.Context, args []string) error {
 			fmt.Println("OK", root)
 			return nil
 		}
-		return serve(ctx, root, bin, *addr, op == "dev")
+		return serve(ctx, root, bin, *addr, cache)
 	default:
 		return fmt.Errorf("unknown command %q\n%s", op, usage)
 	}
 }
 func fingerprint(root string) string {
 	h := sha256.New()
-	for _, folder := range []string{"main.go", "go.mod", "go.sum", "pkg", "internal", "site.json", "routes", "sites", "components", "server", "static", "wasm"} {
+	for _, folder := range []string{"alela/external", "alela/routes", "alela/static", "alela/components", "alela/sites", "alela/wasm", "main.go", "go.mod", "go.sum", "pkg", "internal", "site.json", "routes", "sites", "components", "server", "static", "wasm"} {
 		filepath.WalkDir(filepath.Join(root, folder), func(path string, d fs.DirEntry, err error) error {
+			if err == nil && d.IsDir() && (strings.HasPrefix(d.Name(), ".") || d.Name() == "target" || d.Name() == "node_modules") {
+				return filepath.SkipDir
+			}
 			if err == nil && !d.IsDir() {
 				if info, e := d.Info(); e == nil {
 					fmt.Fprintln(h, path, info.Size(), info.ModTime().UnixNano())
@@ -155,7 +178,7 @@ func fingerprint(root string) string {
 	}
 	return string(h.Sum(nil))
 }
-func serve(ctx context.Context, root, bin, addr string, watch bool) error {
+func serve(ctx context.Context, root, bin, addr string, cache *build.ViewCache) error {
 	start := func() (*exec.Cmd, chan error, error) {
 		cmd := exec.CommandContext(ctx, bin, "-addr", addr)
 		cmd.Dir = root
@@ -172,7 +195,7 @@ func serve(ctx context.Context, root, bin, addr string, watch bool) error {
 	if err != nil {
 		return err
 	}
-	if !watch {
+	if cache == nil {
 		return <-done
 	}
 	last := fingerprint(root)
@@ -188,7 +211,7 @@ func serve(ctx context.Context, root, bin, addr string, watch bool) error {
 				continue
 			}
 			last = next
-			if err = build.Build(ctx, root, bin); err != nil {
+			if err = projectBuild(ctx, root, bin, cache); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				continue
 			}
@@ -245,5 +268,19 @@ func Handle(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	fmt.Println("alela dev", path)
+	return nil
+}
+
+func strictCheck(ctx context.Context, root string, secretEnv []string) error {
+	findings, err := audit.Check(ctx, root, audit.Options{SecretEnv: secretEnv})
+	if err != nil {
+		return err
+	}
+	if len(findings) > 0 {
+		for _, finding := range findings {
+			fmt.Fprintln(os.Stderr, finding)
+		}
+		return fmt.Errorf("strict check found %d release issues", len(findings))
+	}
 	return nil
 }

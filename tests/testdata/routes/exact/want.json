@@ -1,0 +1,29 @@
+[
+  {
+    "Name": "explicit-override",
+    "URL": "http://example.test/robots.txt",
+    "Status": 200,
+    "Body": "default GET /robots.txt"
+  },
+  {
+    "Name": "head",
+    "URL": "http://example.test/healthz",
+    "Status": 200,
+    "Method": "HEAD",
+    "Body": "",
+    "WantHeaders": {
+      "Content-Type": "application/json; charset=utf-8"
+    }
+  },
+  {
+    "Name": "unknown",
+    "URL": "http://example.test/absent",
+    "Status": 404
+  },
+  {
+    "Name": "wrong-method",
+    "URL": "http://example.test/",
+    "Status": 405,
+    "Method": "POST"
+  }
+]

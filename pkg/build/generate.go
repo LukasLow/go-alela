@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/LukasLow/go-alela/pkg/compiler"
 	"github.com/LukasLow/go-alela/pkg/routes"
 )
 
@@ -55,6 +54,8 @@ func walkInputs(dir string, visit func(string, fs.DirEntry) error) error {
 }
 
 type generator struct {
+	external       map[string]bool
+	cache          *ViewCache
 	root, dir, pkg string
 	site           routes.Site
 	layouts        map[string]string
@@ -73,7 +74,10 @@ func (g *generator) render(file, name string) error {
 
 func (g *generator) renderSource(file, name string, src []byte) error {
 	rel, _ := filepath.Rel(g.root, file)
-	out, err := compiler.CompileWeb(filepath.ToSlash(rel), src, g.pkg, name)
+	if g.external == nil {
+		g.external = make(map[string]bool)
+	}
+	out, err := g.cache.compile(filepath.ToSlash(rel), src, g.pkg, name, g.external)
 	if err != nil {
 		return err
 	}
