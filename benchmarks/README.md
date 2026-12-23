@@ -9,6 +9,7 @@ go test -run '^$' -bench . -benchmem -count=5 ./benchmarks
 python3 benchmarks/paired.py --check
 python3 benchmarks/paired.py --case static --clients 32 --rounds 2 --seconds 2
 python3 benchmarks/paired.py
+python3 benchmarks/summary.py .bin/paired.csv
 ```
 
 The Go microbenchmarks isolate protected dispatch, a memory-backed file and response recording. They include recorder allocations. Use the paired run to compare complete HTTP responses. The cases are discovered from `testdata/*/case.json`. Each describes one path, MIME type and cache policy.

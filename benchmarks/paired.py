@@ -37,7 +37,7 @@ def validate(case, sample):
     if len(nonces) != 2 or nonces[0] != nonces[1]:
         raise ValueError("expected matching script and style nonces")
     keys = "x-content-type-options x-frame-options referrer-policy cross-origin-opener-policy cross-origin-resource-policy permissions-policy".split()
-    return [csp.replace(nonces[0], "NONCE"), *(h[k] for k in keys)]
+    return [csp.replace(nonces[0], "NONCE"), *(h[k] for k in keys)], nonces[0]
 
 
 def measure(args, out, ids):
@@ -62,7 +62,12 @@ def measure(args, out, ids):
     if not cases:
         raise ValueError("no matching cases")
     for name, case in cases.items():
-        policies = [validate(case, json.loads(load(runtime, case, "probe", 0))) for runtime in ids]
+        policies = []
+        for runtime in ids:
+            first, second = [validate(case, json.loads(load(runtime, case, "probe", 0))) for _ in range(2)]
+            if first[1] == second[1] or first[0] != second[0]:
+                raise ValueError(f"{name} {runtime} reused a nonce or changed policy")
+            policies.append(first[0])
         if policies[0] != policies[1]:
             raise ValueError(f"{name} security policy mismatch: {policies}")
         print("verified", name, flush=True)
