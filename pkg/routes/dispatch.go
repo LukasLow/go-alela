@@ -224,7 +224,7 @@ func indexHosts(sites []Site) (map[string]int, error) {
 }
 
 func normalizeHost(authority string) (string, error) {
-	bad := fmt.Errorf("invalid host %q", authority)
+	bad := func() error { return fmt.Errorf("invalid host %q", authority) }
 	host := authority
 	if strings.HasPrefix(host, "[") || strings.Contains(host, ":") {
 		if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
@@ -234,31 +234,31 @@ func normalizeHost(authority string) (string, error) {
 			var err error
 			host, port, err = net.SplitHostPort(host)
 			if err != nil || port == "" || strings.Trim(port, "0123456789") != "" {
-				return "", bad
+				return "", bad()
 			}
 			if _, err := strconv.ParseUint(port, 10, 16); err != nil {
-				return "", bad
+				return "", bad()
 			}
 		}
 		if strings.HasPrefix(authority, "[") {
 			ip, err := netip.ParseAddr(host)
 			if err != nil || !ip.Is6() || ip.Zone() != "" {
-				return "", bad
+				return "", bad()
 			}
 			return ip.String(), nil
 		}
 	}
 	host = strings.TrimSuffix(host, ".")
 	if len(host) == 0 || len(host) > 253 {
-		return "", bad
+		return "", bad()
 	}
-	for _, label := range strings.Split(host, ".") {
+	for label := range strings.SplitSeq(host, ".") {
 		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
-			return "", bad
+			return "", bad()
 		}
 		for _, char := range []byte(label) {
 			if !(char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || char == '-') {
-				return "", bad
+				return "", bad()
 			}
 		}
 	}

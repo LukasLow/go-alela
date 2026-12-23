@@ -1,0 +1,27 @@
+package main
+
+import (
+ "net/http"
+ "net/http/httptest"
+ "testing"
+)
+
+type sink struct {h http.Header; n int}
+func(s *sink)Header()http.Header{return s.h}
+func(s *sink)WriteHeader(code int){if code!=200{panic(code)}}
+func(s *sink)Write(b []byte)(int,error){s.n+=len(b);return len(b),nil}
+
+func BenchmarkProducts(b *testing.B){
+ h:=NewHandler()
+ for _,p:=range []string{"/dyn","/"}{
+ b.Run("GET"+p,func(b *testing.B){
+ r:=httptest.NewRequest("GET","http://127.0.0.1:8093"+p,nil)
+ s:=&sink{h:make(http.Header)}
+ b.ReportAllocs()
+ for b.Loop(){
+ clear(s.h);s.n=0;h.ServeHTTP(s,r)
+ if s.n!=5598{b.Fatal(s.n)}
+ }
+ })
+ }
+}

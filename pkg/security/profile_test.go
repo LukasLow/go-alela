@@ -160,3 +160,24 @@ func TestWASMOptInIsResponseScoped(t *testing.T) {
 		}
 	}
 }
+
+func TestResponseHeaderOwnership(t *testing.T) {
+	app := Wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }), Options{})
+	capture := func() http.Header {
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, httptest.NewRequest("GET", "https://example.test/", nil))
+		return w.Header()
+	}
+	first, second := capture(), capture()
+	if first.Get("Content-Security-Policy") == second.Get("Content-Security-Policy") {
+		t.Fatal("reused nonce")
+	}
+	first.Add("X-Content-Type-Options", "custom")
+	if first.Get("X-Frame-Options") != "DENY" {
+		t.Fatal("adjacent field overwritten")
+	}
+	first["X-Frame-Options"][0] = "changed"
+	if second.Get("X-Frame-Options") != "DENY" {
+		t.Fatal("shared backing store across requests")
+	}
+}

@@ -195,3 +195,13 @@ _ = %[1]s
 	}
 	return nil
 }
+
+// nilExpression recognizes an untyped nil even with parentheses and comments.
+func nilExpression(s string) bool {
+	expr, err := parser.ParseExpr(s)
+	if err != nil {
+		return false
+	}
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	return ok && ident.Name == "nil"
+}

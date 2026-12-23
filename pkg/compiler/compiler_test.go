@@ -86,3 +86,12 @@ func TestWebScriptTrust(t *testing.T) {
 		}
 	}
 }
+
+func TestWebUntypedNil(t *testing.T) {
+	for _, input := range []string{"nil", "(nil)", "(/*empty*/ nil)"} {
+		code, err := CompileWeb("none.alela", []byte("{"+input+"}"), "views", "None")
+		if err != nil || !strings.Contains(string(code), ".Text(") {
+			t.Errorf("%s: %v\n%s", input, err, code)
+		}
+	}
+}

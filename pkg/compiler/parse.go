@@ -205,7 +205,12 @@ func (p *compiler) body(end string, depth int) error {
 					return err
 				}
 				if p.web {
-					p.write(p.use("github.com/LukasLow/go-alela/pkg/live") + ".Text(" + s + ")")
+					helper := ".RenderText("
+					// Untyped nil cannot supply a generic type argument.
+					if strings.Contains(s, "nil") && nilExpression(s) {
+						helper = ".Text("
+					}
+					p.write(p.use("github.com/LukasLow/go-alela/pkg/live") + helper + s + ")")
 				} else {
 					p.write(fmt.Sprintf("%s.EscapeString(%s.Sprint(%s))", p.use("html"), p.use("fmt"), s))
 				}

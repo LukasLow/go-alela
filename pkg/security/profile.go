@@ -149,11 +149,13 @@ type profileWriter struct {
 
 func (w *profileWriter) securityHeaders() {
 	headers := w.Header()
-	csp := "default-src 'self'; script-src 'self' 'nonce-" + Nonce(w.request) + "'"
+	nonce := Nonce(w.request)
+	wasm := ""
 	if w.policy.AllowWASM {
-		csp += " 'wasm-unsafe-eval'"
+		wasm = " 'wasm-unsafe-eval'"
 	}
-	csp += "; script-src-attr 'none'; style-src 'self' 'nonce-" + Nonce(w.request) +
+	csp := "default-src 'self'; script-src 'self' 'nonce-" + nonce + "'" + wasm +
+		"; script-src-attr 'none'; style-src 'self' 'nonce-" + nonce +
 		"'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';" +
 		" base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 	if w.policy.RequireTrustedTypes {
@@ -168,13 +170,16 @@ func (w *profileWriter) securityHeaders() {
 	if w.policy.Mode == ReportOnly {
 		header += "-Report-Only"
 	}
-	headers.Set(header, csp)
-	headers.Set("X-Content-Type-Options", "nosniff")
-	headers.Set("X-Frame-Options", "DENY")
-	headers.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-	headers.Set("Cross-Origin-Opener-Policy", "same-origin")
-	headers.Set("Cross-Origin-Resource-Policy", "same-origin")
-	headers.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+	// Keep one backing array per response. Full slice expressions prevent
+	// Header.Add on one key from overwriting another key or another request.
+	values := [...]string{csp, "nosniff", "DENY", "strict-origin-when-cross-origin", "same-origin", "same-origin", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"}
+	headers[header] = values[0:1:1]
+	headers["X-Content-Type-Options"] = values[1:2:2]
+	headers["X-Frame-Options"] = values[2:3:3]
+	headers["Referrer-Policy"] = values[3:4:4]
+	headers["Cross-Origin-Opener-Policy"] = values[4:5:5]
+	headers["Cross-Origin-Resource-Policy"] = values[5:6:6]
+	headers["Permissions-Policy"] = values[6:7:7]
 	headers.Del("Strict-Transport-Security")
 	if w.policy.HSTS {
 		headers.Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
