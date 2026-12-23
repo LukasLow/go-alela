@@ -3,11 +3,14 @@ package routes
 import (
 	"embed"
 	"io/fs"
+	"maps"
 	"mime"
 	"net/http"
 	"path"
 	"strconv"
+	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // EmbeddedStatic exposes an immutable directory from the application binary.
@@ -23,7 +26,13 @@ func EmbeddedStatic(files embed.FS, dir string) fs.FS {
 
 type embeddedStatic struct {
 	fs.FS
-	mu    sync.RWMutex
+	mu    sync.Mutex
+	cache atomic.Pointer[staticSnapshot]
+}
+
+// Published snapshots are immutable. Writers copy only the map, sharing
+// response bodies with any readers still using the previous snapshot.
+type staticSnapshot struct {
 	files map[string]staticResponse
 	size  int
 }
@@ -33,45 +42,73 @@ type staticResponse struct {
 	mime, length string
 }
 
+const (
+	staticMaxEntries = 256
+	staticMaxBytes   = 4 << 20
+	staticMaxFile    = 64 << 10
+)
+
 func (s *embeddedStatic) lookup(name string) (staticResponse, bool) {
-	s.mu.RLock()
-	hit, ok := s.files[name]
-	full := len(s.files) >= 256 || s.size >= 4<<20
-	remaining := (4 << 20) - s.size
-	s.mu.RUnlock()
-	if ok || full || !validAssetPath(name) {
-		return hit, ok
+	snapshot := s.cache.Load()
+	if snapshot != nil {
+		if hit, ok := snapshot.files[name]; ok {
+			return hit, true
+		}
+		if len(snapshot.files) >= staticMaxEntries || snapshot.size >= staticMaxBytes {
+			return staticResponse{}, false
+		}
 	}
-	info, err := fs.Stat(s.FS, name)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 || info.Size() > int64(remaining) {
+
+	// WASM uses the asset handler's representation negotiation.
+	if !validAssetPath(name) || strings.HasSuffix(name, ".wasm") {
 		return staticResponse{}, false
 	}
+	info, err := fs.Stat(s.FS, name)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > staticMaxFile {
+		return staticResponse{}, false
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var current staticSnapshot
+	if snapshot := s.cache.Load(); snapshot != nil {
+		current = *snapshot
+		if hit, ok := current.files[name]; ok {
+			return hit, true
+		}
+	}
+	remaining := staticMaxBytes - current.size
+	if len(current.files) >= staticMaxEntries || info.Size() > int64(remaining) {
+		return staticResponse{}, false
+	}
+
 	body, err := fs.ReadFile(s.FS, name)
-	if err != nil {
+	if err != nil || len(body) > staticMaxFile || len(body) > remaining {
 		return staticResponse{}, false
 	}
 	typ := mime.TypeByExtension(path.Ext(name))
 	if typ == "" {
 		typ = http.DetectContentType(body)
 	}
-	hit = staticResponse{body, typ, strconv.Itoa(len(body))}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.files == nil {
-		s.files = make(map[string]staticResponse)
+	hit := staticResponse{body, typ, strconv.Itoa(len(body))}
+	files := maps.Clone(current.files)
+	if files == nil {
+		files = make(map[string]staticResponse)
 	}
-	if _, exists := s.files[name]; !exists && len(s.files) < 256 && s.size+len(body) <= 4<<20 {
-		s.files[name] = hit
-		s.size += len(body)
-	}
+	files[name] = hit
+	s.cache.Store(&staticSnapshot{files: files, size: current.size + len(body)})
 	return hit, true
 }
 
 func (s *embeddedStatic) serve(w http.ResponseWriter, r *http.Request, name string) bool {
-	for _, key := range [...]string{"Range", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since"} {
-		if len(r.Header[key]) != 0 {
-			return false
-		}
+	header := r.Header
+	if len(header) != 0 && (len(header["Range"]) != 0 ||
+		len(header["If-Range"]) != 0 ||
+		len(header["If-Match"]) != 0 ||
+		len(header["If-None-Match"]) != 0 ||
+		len(header["If-Modified-Since"]) != 0 ||
+		len(header["If-Unmodified-Since"]) != 0) {
+		return false
 	}
 	h := w.Header()
 	if len(h["Content-Encoding"]) != 0 {
