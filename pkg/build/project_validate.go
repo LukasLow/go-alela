@@ -95,10 +95,7 @@ func validationModfile(ctx context.Context, root, stage string) (string, error) 
 	}
 
 	runtimeDir := filepath.Join(stage, "runtime")
-	if err := write(filepath.Join(runtimeDir, "go.mod"), []byte("module "+framework+"\n\ngo 1.25\n")); err != nil {
-		return "", err
-	}
-	if err := writeRuntime(runtimeDir); err != nil {
+	if err := WriteRuntimeModule(runtimeDir); err != nil {
 		return "", err
 	}
 	for _, name := range []string{"go.mod", "go.sum"} {

@@ -104,6 +104,15 @@ func Generate(ctx context.Context, root, dir string, sites []routes.Site) error 
 	return write(filepath.Join(dir, "main.go"), mainSource)
 }
 
+// WriteRuntimeModule stages the CLI's bundled Go runtime for an application
+// without a framework checkout. The caller supplies a fresh directory.
+func WriteRuntimeModule(dir string) error {
+	if err := write(filepath.Join(dir, "go.mod"), []byte("module "+framework+"\n\ngo 1.25\n")); err != nil {
+		return err
+	}
+	return writeRuntime(dir)
+}
+
 func writeRuntime(runtimeDir string) error {
 	if err := fs.WalkDir(bundle.Files, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -120,7 +129,7 @@ func writeRuntime(runtimeDir string) error {
 	}); err != nil {
 		return err
 	}
-	return write(filepath.Join(runtimeDir, "pkg/web/compiled.go"), []byte("package web\nfunc sourceRun()error{panic(\"missing generated handler\")}\n"))
+	return write(filepath.Join(runtimeDir, "pkg/web/compiled.go"), []byte("package web\nimport \"errors\"\nfunc sourceRun()error{return errors.New(\"missing generated handler\")}\n"))
 }
 
 var moduleName = regexp.MustCompile("^[a-zA-Z0-9_-]+$")

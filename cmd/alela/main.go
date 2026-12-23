@@ -81,22 +81,19 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if _, e := os.Stat(filepath.Join(root, "alela", "routes")); e == nil && (op == "routes" || op == "generate" || strict) {
-		if op == "generate" {
+	project, err := isProject(root)
+	if err != nil {
+		return err
+	}
+	if project {
+		switch op {
+		case "generate":
 			return fmt.Errorf("use alela bundle for projects with alela/routes")
+		case "routes":
+			return build.WithProjectInputs(ctx, root, func(dir, _ string, ids []string) error {
+				return printRoutes(dir, root, ids)
+			})
 		}
-		if err := build.WithProjectInputs(ctx, root, func(dir, module string, ids []string) error {
-			if op == "routes" {
-				return run(ctx, []string{"routes", dir})
-			}
-			return strictCheck(ctx, dir, secretEnv)
-		}); err != nil {
-			return err
-		}
-		if op == "routes" {
-			return nil
-		}
-		strict = false
 	}
 	switch op {
 	case "init":
@@ -104,27 +101,20 @@ func run(ctx context.Context, args []string) error {
 	case "bundle":
 		return build.Bundle(ctx, root)
 	case "routes", "generate":
+		if op == "routes" {
+			return printRoutes(root, root, nil)
+		}
 		sites, err := routes.Scan(root)
 		if err != nil {
 			return err
 		}
-		if op == "generate" {
-			if *output == "" {
-				return fmt.Errorf("generate requires -o NEW_DIR")
-			}
-			if err = os.Mkdir(*output, 0755); err != nil {
-				return err
-			}
-			return build.Generate(ctx, root, *output, sites)
+		if *output == "" {
+			return fmt.Errorf("generate requires -o NEW_DIR")
 		}
-		for _, s := range sites {
-			fmt.Printf("%s · %s\n", s.ID, strings.Join(s.Hosts, ", "))
-			for _, r := range s.Routes {
-				rel, _ := filepath.Rel(root, r.File)
-				fmt.Printf("  %-7s %-26s %s\n", r.Method, r.Path, rel)
-			}
+		if err = os.Mkdir(*output, 0755); err != nil {
+			return err
 		}
-		return nil
+		return build.Generate(ctx, root, *output, sites)
 	case "build":
 		if *output == "" {
 			*output = filepath.Join(root, ".alela", "server")
@@ -136,7 +126,15 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	case "check", "run", "dev":
 		if strict {
-			if err := strictCheck(ctx, root, secretEnv); err != nil {
+			opts := audit.Options{SecretEnv: secretEnv}
+			if project {
+				err = build.WithProjectInputs(ctx, root, func(dir, _ string, ids []string) error {
+					return reportAudit(audit.CheckProjectInputs(ctx, dir, root, ids, opts))
+				})
+			} else {
+				err = reportAudit(audit.Check(ctx, root, opts))
+			}
+			if err != nil {
 				return err
 			}
 		}
@@ -149,8 +147,26 @@ func run(ctx context.Context, args []string) error {
 		if op == "dev" {
 			cache = new(build.ViewCache)
 		}
-		bin := filepath.Join(dir, "server")
-		if err = projectBuild(ctx, root, bin, cache); err != nil {
+		bin := filepath.Join(dir, "server.exe")
+		var initial string
+		if cache != nil {
+			initial, err = fingerprint(root)
+			if err != nil {
+				return err
+			}
+		}
+		if strict && project {
+			if err = requireMain(ctx, root); err != nil {
+				return err
+			}
+			if err = build.CheckBundle(ctx, root); err != nil {
+				return err
+			}
+			err = compileProject(ctx, root, bin)
+		} else {
+			err = projectBuild(ctx, root, bin, cache)
+		}
+		if err != nil {
 			return err
 		}
 		if op == "check" {
@@ -160,31 +176,89 @@ func run(ctx context.Context, args []string) error {
 			fmt.Println("OK", root)
 			return nil
 		}
-		return serve(ctx, root, bin, *addr, cache)
+		return serve(ctx, root, bin, *addr, initial, cache)
 	default:
 		return fmt.Errorf("unknown command %q\n%s", op, usage)
 	}
 }
-func fingerprint(root string) string {
+func isProject(root string) (bool, error) {
+	_, err := os.Lstat(filepath.Join(root, "alela", "routes"))
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func printRoutes(dir, root string, ids []string) error {
+	sites, err := routes.Scan(dir)
+	if err != nil {
+		return err
+	}
+	for i, site := range sites {
+		id := site.ID
+		if len(ids) != 0 {
+			id = ids[i]
+		}
+		fmt.Printf("%s · %s\n", id, strings.Join(site.Hosts, ", "))
+		for _, route := range site.Routes {
+			file, err := filepath.Rel(dir, route.File)
+			if err != nil {
+				return err
+			}
+			if len(ids) != 0 {
+				file = audit.AuthoredPath(root, dir, site, id, file)
+			}
+			fmt.Printf("  %-7s %-26s %s\n", route.Method, route.Path, file)
+		}
+	}
+	return nil
+}
+
+func fingerprint(root string) (string, error) {
 	h := sha256.New()
-	for _, folder := range []string{"alela/external", "alela/routes", "alela/static", "alela/components", "alela/sites", "alela/wasm", "main.go", "go.mod", "go.sum", "pkg", "internal", "site.json", "routes", "sites", "components", "server", "static", "wasm"} {
-		filepath.WalkDir(filepath.Join(root, folder), func(path string, d fs.DirEntry, err error) error {
-			if err == nil && d.IsDir() && (strings.HasPrefix(d.Name(), ".") || d.Name() == "target" || d.Name() == "node_modules") {
+	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, file)
+		if err != nil {
+			return err
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if rel != "." && (strings.HasPrefix(name, ".") || name == "target" ||
+				name == "node_modules" || rel == filepath.Join("alela", "zz_output")) {
 				return filepath.SkipDir
 			}
-			if err == nil && !d.IsDir() {
-				if info, e := d.Info(); e == nil {
-					fmt.Fprintln(h, path, info.Size(), info.ModTime().UnixNano())
+			return nil
+		}
+		if rel == filepath.Join("alela", "bundle.go") || strings.HasPrefix(name, ".") {
+			return nil
+		}
+		input := strings.HasSuffix(name, ".go") || name == "go.mod" || name == "go.sum" || rel == "site.json"
+		if !input {
+			for _, dir := range []string{"alela", "routes", "sites", "components", "server", "static", "wasm"} {
+				if strings.HasPrefix(rel, dir+string(filepath.Separator)) {
+					input = true
+					break
 				}
 			}
-			return nil
-		})
-	}
-	return string(h.Sum(nil))
+		}
+		if input {
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(h, rel, info.Size(), info.ModTime().UnixNano())
+		}
+		return nil
+	})
+	return string(h.Sum(nil)), err
 }
-func serve(ctx context.Context, root, bin, addr string, cache *build.ViewCache) error {
-	start := func() (*exec.Cmd, chan error, error) {
-		cmd := exec.CommandContext(ctx, bin, "-addr", addr)
+
+func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewCache) error {
+	start := func(path string) (*exec.Cmd, chan error, error) {
+		cmd := exec.Command(path, "-addr", addr)
 		cmd.Dir = root
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
@@ -195,39 +269,69 @@ func serve(ctx context.Context, root, bin, addr string, cache *build.ViewCache) 
 		go func() { done <- cmd.Wait() }()
 		return cmd, done, nil
 	}
-	cmd, done, err := start()
+	cmd, done, err := start(bin)
 	if err != nil {
 		return err
 	}
 	if cache == nil {
-		return <-done
+		select {
+		case err := <-done:
+			return err
+		case <-ctx.Done():
+			drain(cmd, done)
+			return ctx.Err()
+		}
 	}
-	last := fingerprint(root)
+	candidate := filepath.Join(filepath.Dir(bin), "next-server.exe")
 	ticker := time.NewTicker(400 * time.Millisecond)
 	defer ticker.Stop()
 	for {
 		select {
 		case err := <-done:
 			return err
+		case <-ctx.Done():
+			drain(cmd, done)
+			return ctx.Err()
 		case <-ticker.C:
-			next := fingerprint(root)
+			next, err := fingerprint(root)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				continue
+			}
 			if next == last {
 				continue
 			}
 			last = next
-			if err = projectBuild(ctx, root, bin, cache); err != nil {
+			if err = projectBuild(ctx, root, candidate, cache); err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				continue
 			}
-			cmd.Process.Kill()
-			<-done
-			cmd, done, err = start()
+			drain(cmd, done)
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			bin, candidate = candidate, bin
+			cmd, done, err = start(bin)
 			if err != nil {
 				return err
 			}
 		}
 	}
 }
+func drain(cmd *exec.Cmd, done <-chan error) {
+	if err := cmd.Process.Signal(os.Interrupt); err == nil {
+		timer := time.NewTimer(6 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-done:
+			return
+		case <-timer.C:
+		}
+	}
+	_ = cmd.Process.Kill()
+	<-done
+}
+
 func scaffold(path string) error {
 	if path == "" {
 		return fmt.Errorf("new requires a directory name")
@@ -275,8 +379,7 @@ func Handle(w http.ResponseWriter, r *http.Request) {
 	return nil
 }
 
-func strictCheck(ctx context.Context, root string, secretEnv []string) error {
-	findings, err := audit.Check(ctx, root, audit.Options{SecretEnv: secretEnv})
+func reportAudit(findings []audit.Finding, err error) error {
 	if err != nil {
 		return err
 	}

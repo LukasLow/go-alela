@@ -39,7 +39,10 @@ func initProject(ctx context.Context, root string) error {
 		}
 	}
 	if framework == "" {
-		return fmt.Errorf("set ALELA_SOURCE to the go-alela checkout")
+		framework = "./alela/runtime"
+		if err := build.WriteRuntimeModule(filepath.Join(root, framework)); err != nil {
+			return err
+		}
 	}
 	module := "example.com/" + name
 	files := map[string]string{
@@ -101,12 +104,23 @@ func Show(w http.ResponseWriter, r *http.Request) {
 }
 
 func projectBuild(ctx context.Context, root, output string, cache *build.ViewCache) error {
-	if _, e := os.Stat(filepath.Join(root, "alela", "routes")); os.IsNotExist(e) {
+	project, err := isProject(root)
+	if err != nil {
+		return err
+	}
+	if !project {
 		return build.Build(ctx, root, output)
+	}
+	if err := requireMain(ctx, root); err != nil {
+		return err
 	}
 	if err := cache.Bundle(ctx, root); err != nil {
 		return err
 	}
+	return compileProject(ctx, root, output)
+}
+
+func compileProject(ctx context.Context, root, output string) error {
 	dest, err := filepath.Abs(output)
 	if err != nil {
 		return err
@@ -120,4 +134,18 @@ func projectBuild(ctx context.Context, root, output string, cache *build.ViewCac
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
+}
+
+func requireMain(ctx context.Context, root string) error {
+	cmd := exec.CommandContext(ctx, "go", "list", "-e", "-f", "{{.Name}}", ".")
+	cmd.Dir = root
+	cmd.Env = append(cmd.Environ(), "GOWORK=off")
+	data, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("identify executable main package: %w", err)
+	}
+	if strings.TrimSpace(string(data)) != "main" {
+		return fmt.Errorf("expected an executable main package in %s", root)
+	}
+	return nil
 }

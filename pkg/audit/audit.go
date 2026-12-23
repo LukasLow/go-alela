@@ -60,6 +60,8 @@ func (d document) line(pos int) int {
 
 type checker struct {
 	root     string
+	project  string
+	ids      map[string]string
 	index    inventory
 	secrets  secretSet
 	findings []Finding
@@ -69,6 +71,16 @@ type checker struct {
 
 // Check inspects each site's source and static files against its route inventory.
 func Check(ctx context.Context, root string, options Options) ([]Finding, error) {
+	return check(ctx, root, "", nil, options)
+}
+
+// CheckProjectInputs audits a staged project and reports its authored paths
+// and site IDs. Stage and siteIDs come from build.WithProjectInputs.
+func CheckProjectInputs(ctx context.Context, stage, project string, siteIDs []string, options Options) ([]Finding, error) {
+	return check(ctx, stage, project, siteIDs, options)
+}
+
+func check(ctx context.Context, root, project string, siteIDs []string, options Options) ([]Finding, error) {
 	secrets, err := environment(options.SecretEnv)
 	if err != nil {
 		return nil, err
@@ -77,7 +89,10 @@ func Check(ctx context.Context, root string, options Options) ([]Finding, error)
 	if err != nil {
 		return nil, redact(err, secrets)
 	}
-	inv, err := newInventory(sites)
+	if len(siteIDs) > 0 && len(sites) != len(siteIDs) {
+		return nil, fmt.Errorf("audit: inconsistent staged site inventory")
+	}
+	inv, err := newInventory(ctx, root, sites, len(siteIDs) > 0)
 	if err != nil {
 		return nil, redact(err, secrets)
 	}
@@ -88,7 +103,29 @@ func Check(ctx context.Context, root string, options Options) ([]Finding, error)
 	if secrets.matches([]byte(root)) || credential.MatchString(root) {
 		return nil, fmt.Errorf("audit: a possible secret appears in the project path")
 	}
-	c := checker{root, inv, secrets, nil, make(map[Finding]bool), make(map[string]document)}
+	c := checker{
+		root: root, project: project, ids: make(map[string]string),
+		index: inv, secrets: secrets, seen: make(map[Finding]bool), docs: make(map[string]document),
+	}
+	if len(siteIDs) > 0 {
+		for i, site := range sites {
+			c.ids[site.ID] = siteIDs[i]
+		}
+	}
+	sourceSite := routes.Site{ID: "project", Dir: root}
+	if len(sites) == 1 {
+		sourceSite = sites[0]
+	}
+	for _, dir := range []string{"pkg", "internal", "alela/external"} {
+		if err := walkInputs(ctx, filepath.Join(root, dir), func(file string) error {
+			if dir != "alela/external" && filepath.Ext(file) != ".go" {
+				return nil
+			}
+			return c.scanFile(sourceSite, file, false, false)
+		}); err != nil {
+			return nil, redact(err, secrets)
+		}
+	}
 	for _, site := range sites {
 		if err := c.scanSite(ctx, site); err != nil {
 			return nil, redact(err, secrets)
@@ -121,10 +158,14 @@ func redact(err error, secrets secretSet) error {
 
 func (c *checker) finding(site routes.Site, file string, line int, code, message string) {
 	file, _ = filepath.Rel(c.root, file)
+	id := site.ID
+	if authored, ok := c.ids[id]; ok {
+		id = authored
+		file = AuthoredPath(c.project, c.root, site, id, file)
+	}
 	if c.secrets.matches([]byte(file)) || credential.MatchString(file) {
 		file = "[redacted file]"
 	}
-	id := site.ID
 	if c.secrets.matches([]byte(id)) || credential.MatchString(id) {
 		id = "[redacted site]"
 	}
@@ -147,13 +188,7 @@ func (c *checker) scanSite(ctx context.Context, site routes.Site) error {
 		if path == "" {
 			path = "/"
 		}
-		files := []string{route.File}
-		for dir := filepath.Dir(route.File); dir != site.Dir; dir = filepath.Dir(dir) {
-			layout := filepath.Join(dir, "+layout.alela")
-			if info, err := os.Lstat(layout); err == nil && info.Mode().IsRegular() {
-				files = append(files, layout)
-			}
-		}
+		files := pageFiles(site, route)
 		if err := c.page(site, files, path, route.Kind != "page" || strings.Contains(path, "{")); err != nil {
 			return err
 		}
@@ -188,6 +223,17 @@ func (c *checker) scanSite(ctx context.Context, site routes.Site) error {
 		}
 	}
 	return nil
+}
+
+func pageFiles(site routes.Site, route routes.Route) []string {
+	files := []string{route.File}
+	for dir := filepath.Dir(route.File); dir != site.Dir; dir = filepath.Dir(dir) {
+		layout := filepath.Join(dir, "+layout.alela")
+		if info, err := os.Lstat(layout); err == nil && info.Mode().IsRegular() {
+			files = append(files, layout)
+		}
+	}
+	return files
 }
 
 func walkInputs(ctx context.Context, root string, visit func(string) error) error {

@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"context"
 	"io/fs"
 	"net"
 	"net/http"
@@ -16,13 +17,14 @@ import (
 const probeHostname = "alela-audit.invalid"
 
 type inventory struct {
-	probe http.Handler
-	hosts map[string]routes.Site
-	wasm  map[string]map[string]bool
+	probe    http.Handler
+	hosts    map[string]routes.Site
+	wasm     map[string]map[string]bool
+	external map[string]map[string]bool
 }
 
-func newInventory(sites []routes.Site) (inventory, error) {
-	inv := inventory{hosts: make(map[string]routes.Site), wasm: make(map[string]map[string]bool)}
+func newInventory(ctx context.Context, root string, sites []routes.Site, project bool) (inventory, error) {
+	inv := inventory{hosts: make(map[string]routes.Site), wasm: make(map[string]map[string]bool), external: make(map[string]map[string]bool)}
 	for _, site := range sites {
 		modules, err := os.ReadDir(filepath.Join(site.Dir, "wasm"))
 		if err != nil && !os.IsNotExist(err) {
@@ -33,6 +35,13 @@ func newInventory(sites []routes.Site) (inventory, error) {
 			if module.IsDir() && !strings.HasPrefix(module.Name(), ".") {
 				inv.wasm[site.ID][module.Name()] = true
 			}
+		}
+		if project {
+			external, err := siteExternalModules(ctx, root, site)
+			if err != nil {
+				return inventory{}, err
+			}
+			inv.external[site.ID] = external
 		}
 		for _, host := range site.Hosts {
 			inv.hosts[hostname(host)] = site
@@ -114,9 +123,13 @@ func (inv inventory) target(site routes.Site, base *url.URL, raw string, unresol
 	path := target.Path
 	if strings.HasPrefix(path, "/_alela/") {
 		name := strings.TrimPrefix(path, "/_alela/")
-		if id, ok := strings.CutPrefix(name, "external/"); ok && strings.HasSuffix(id, ".mjs") && !strings.Contains(id, "/") {
-			// The project bundler resolves each literal script import and checks the named artifact.
-			return ""
+		if module, ok := strings.CutPrefix(name, "external/"); ok {
+			ext := filepath.Ext(module)
+			id := strings.TrimSuffix(module, ext)
+			if (ext == ".mjs" || ext == ".wasm") && inv.external[dest.ID][id] {
+				return ""
+			}
+			return "generated runtime asset does not exist on the destination site"
 		}
 		switch name {
 		case "live.js", "wasm.js":
@@ -170,4 +183,70 @@ func staticExists(siteDir, file string) bool {
 		}
 	}
 	return true
+}
+
+func siteExternalModules(ctx context.Context, root string, site routes.Site) (map[string]bool, error) {
+	base := filepath.Join(root, "alela", "external")
+	info, err := os.Lstat(base)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, nil
+	}
+	modules := make(map[string]bool)
+	scan := func(file string) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		for _, tag := range markup(string(raw), true) {
+			src := tag.attrs["src"]
+			if tag.closing || tag.name != "script" || src.dynamic {
+				continue
+			}
+			name, ok := strings.CutPrefix(src.value, "/_alela/external/")
+			id, suffix := strings.CutSuffix(name, ".mjs")
+			if !ok || !suffix || id == "" || strings.Trim(id, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != "" {
+				continue
+			}
+			module := filepath.Join(base, id)
+			dirInfo, err := os.Lstat(module)
+			if err != nil || !dirInfo.IsDir() {
+				continue
+			}
+			makefile, err := os.Lstat(filepath.Join(module, "Makefile"))
+			if err == nil && makefile.Mode().IsRegular() {
+				modules[id] = true
+			}
+		}
+		return nil
+	}
+	seen := make(map[string]bool)
+	for _, route := range site.Routes {
+		if route.Kind == "api" {
+			continue
+		}
+		for _, file := range pageFiles(site, route) {
+			if !seen[file] {
+				if err := scan(file); err != nil {
+					return nil, err
+				}
+				seen[file] = true
+			}
+		}
+	}
+	err = walkInputs(ctx, filepath.Join(site.Dir, "components"), func(file string) error {
+		if filepath.Ext(file) == ".alela" || filepath.Base(file) == "view.html" && filepath.Ext(filepath.Dir(file)) == ".alela" {
+			return scan(file)
+		}
+		return nil
+	})
+	return modules, err
 }
