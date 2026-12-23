@@ -325,6 +325,11 @@ strings := strings.ToUpper("/test")
 		if e != nil {
 			t.Fatalf("standalone CLI could not initialize outside the checkout: %s", out)
 		}
+		moved := filepath.Join(t.TempDir(), "moved")
+		must(t, os.Rename(p.Path("relocated"), moved))
+		if out, err := command(t.Context(), moved, "go", "build", "-mod=readonly", "-o", filepath.Join(t.TempDir(), "server"), "."); err != nil {
+			t.Fatalf("plain build after moving application: %v\n%s", err, out)
+		}
 	})
 }
 
