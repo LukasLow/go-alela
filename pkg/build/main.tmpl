@@ -4,7 +4,7 @@ import (
  "embed"
  "github.com/LukasLow/go-alela/pkg/completeness"
  "github.com/LukasLow/go-alela/pkg/security"
- {{if not .Project}}"github.com/LukasLow/go-alela/pkg/web"{{end}}
+ "github.com/LukasLow/go-alela/pkg/web"
  "io/fs"
  "net/http"
 
@@ -39,4 +39,4 @@ func newRouter()http.Handler{
  return h
 }
 
-{{if .Project}}func Handler()http.Handler{return newRouter()}{{else}}func init(){web.Handler=newRouter}{{end}}
+{{if .Project}}func Handler()http.Handler{return web.WithDefaultSecurity(newRouter())}{{else}}func init(){web.Handler=newRouter}{{end}}

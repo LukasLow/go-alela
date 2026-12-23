@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"go/format"
 	"io/fs"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,9 +44,6 @@ func Build(ctx context.Context, root, output string) error {
 	if err != nil {
 		return err
 	}
-	if _, err = routes.New(sites, func(routes.Site, routes.Route) http.Handler { return http.NotFoundHandler() }); err != nil {
-		return err
-	}
 	dir, err := os.MkdirTemp("", "alela-build-*")
 	if err != nil {
 		return err
@@ -68,24 +64,14 @@ func Build(ctx context.Context, root, output string) error {
 
 // Generate emits a standalone Go module in a fresh directory.
 func Generate(ctx context.Context, root, dir string, sites []routes.Site) error {
+	if err := validateSites(sites); err != nil {
+		return err
+	}
 	runtimeDir, module, err := stageModule(ctx, root, dir)
 	if err != nil {
 		return err
 	}
-	err = fs.WalkDir(bundle.Files, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		data, err := bundle.Files.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		return write(filepath.Join(runtimeDir, "pkg", path), data)
-	})
-	if err != nil {
+	if err := writeRuntime(runtimeDir); err != nil {
 		return err
 	}
 	for i, site := range sites {
@@ -109,9 +95,6 @@ func Generate(ctx context.Context, root, dir string, sites []routes.Site) error 
 	if err = write(filepath.Join(dir, "alela_generated.go"), data); err != nil {
 		return err
 	}
-	if err = write(filepath.Join(runtimeDir, "pkg/web/compiled.go"), []byte("package web\nfunc sourceRun()error{panic(\"missing generated handler\")}\n")); err != nil {
-		return err
-	}
 	mainSource, err := os.ReadFile(filepath.Join(root, "main.go"))
 	if os.IsNotExist(err) {
 		mainSource = []byte(MainSource)
@@ -119,6 +102,25 @@ func Generate(ctx context.Context, root, dir string, sites []routes.Site) error 
 		return err
 	}
 	return write(filepath.Join(dir, "main.go"), mainSource)
+}
+
+func writeRuntime(runtimeDir string) error {
+	if err := fs.WalkDir(bundle.Files, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		data, err := bundle.Files.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return write(filepath.Join(runtimeDir, "pkg", path), data)
+	}); err != nil {
+		return err
+	}
+	return write(filepath.Join(runtimeDir, "pkg/web/compiled.go"), []byte("package web\nfunc sourceRun()error{panic(\"missing generated handler\")}\n"))
 }
 
 var moduleName = regexp.MustCompile("^[a-zA-Z0-9_-]+$")

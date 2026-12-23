@@ -6,13 +6,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/LukasLow/go-alela/pkg/security"
 	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"time"
+
+	"github.com/LukasLow/go-alela/pkg/security"
 )
 
 // Options configures one server. Address can be overridden with ALELA_ADDR or -addr.
@@ -25,6 +26,17 @@ type Options struct {
 
 // Handler is supplied by the compiler during initialization of the generated project.
 var Handler func() http.Handler
+
+type defaultSecurityHandler struct {
+	http.Handler
+	router http.Handler
+}
+
+// WithDefaultSecurity protects a generated router for direct embedding.
+// Run applies the server's security options when it serves this handler.
+func WithDefaultSecurity(router http.Handler) http.Handler {
+	return defaultSecurityHandler{Handler: security.Wrap(router, security.Options{}), router: router}
+}
 
 // Run starts a listener and drains active requests on interrupt.
 func Run(opts Options) error {
@@ -44,6 +56,9 @@ func Run(opts Options) error {
 		return err
 	}
 	h := Handler()
+	if generated, ok := h.(defaultSecurityHandler); ok {
+		h = generated.router
+	}
 	if opts.Middleware != nil {
 		h = opts.Middleware(h)
 	}

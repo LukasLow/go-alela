@@ -88,7 +88,15 @@ func (g *generator) renderSource(file, name string, src []byte) error {
 // generated name while preserving references to it inside its own body.
 func (g *generator) server(path, name string) error {
 	set := token.NewFileSet()
-	f, err := parser.ParseFile(set, path, nil, 0)
+	source, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var mode parser.Mode
+	if bytes.HasPrefix(source, []byte(apiAdapterHeader)) {
+		mode = parser.ParseComments
+	}
+	f, err := parser.ParseFile(set, path, source, mode)
 	if err != nil {
 		return err
 	}
