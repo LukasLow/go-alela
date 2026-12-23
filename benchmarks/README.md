@@ -2,6 +2,8 @@
 
 ## Paired HTTP cases
 
+[Paired measurements and raw data](results/paired.md)
+
 Run from the checkout root with Docker, Go and Python 3.10+. No host ports are opened.
 
 ```sh
