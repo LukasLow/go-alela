@@ -2,6 +2,7 @@
 package security
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
@@ -9,6 +10,7 @@ import (
 	"io"
 	"log"
 	"math"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -294,4 +296,18 @@ func EnableWASM(w http.ResponseWriter) {
 		}
 		w = wrapper.Unwrap()
 	}
+}
+
+// Hijack transfers ownership to a validated HTTP/1 upgrade. The caller
+// writes the protocol handshake and must close the connection.
+func (w *profileWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if w.committed {
+		return nil, nil, errors.New("response already committed")
+	}
+	conn, rw, err := http.NewResponseController(w.ResponseWriter).Hijack()
+	if err == nil {
+		w.securityHeaders()
+		w.committed = true
+	}
+	return conn, rw, err
 }

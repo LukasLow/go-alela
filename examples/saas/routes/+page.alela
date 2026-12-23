@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puls · Verfügbarkeit</title>
+  <link rel="stylesheet" href="/static/puls.css">
+  <script defer src="/static/puls.js"></script>
+</head>
+<body>
+<aside>
+  <a class="brand" href="/"><img src="/static/icon.svg" width="32" height="32" alt="">Puls</a>
+  <label class="tenant"><span id="avatar">A</span><select id="workspace" aria-label="Arbeitsbereich"><option value="atelier">Atelier Studio</option><option value="nord">Nord Digital</option></select></label>
+  <nav aria-label="Bereiche">
+    <small>Arbeitsbereich</small>
+    <button data-view="all" class="selected"><i data-icon="pulse"></i>Monitore</button>
+    <button data-view="down"><i data-icon="alert"></i>Störungen <b id="alerts">–</b></button>
+    <button data-view="paused"><i data-icon="pause"></i>Pausiert</button>
+    <small>Entwicklung</small>
+    <button id="api"><i data-icon="code"></i>API &amp; Live</button>
+  </nav>
+  <div class="foot"><strong>Demo-Modus</strong><p>Simulierte Messwerte<br>ohne externe Anfragen.</p><button id="logout">Abmelden ↗</button></div>
+</aside>
+<main>
+  <div class="top"><div><span id="crumb">Atelier Studio</span> <em>/</em> Monitoring</div><button id="connection"><span class="dot"></span><span id="transport">Verbinden …</span></button></div>
+  <div class="heading"><div><h1>Monitore</h1><p id="subtitle">Verfügbarkeit deiner Dienste auf einen Blick.</p></div><button class="primary" id="create">＋ &nbsp;Monitor erstellen</button></div>
+  <div class="metrics">
+   <article><span><i data-icon="check"></i> Erreichbar</span><strong id="active">–</strong><p id="activeNote">Dienste im Betrieb</p></article>
+   <article><span><i data-icon="pulse"></i> Verfügbarkeit</span><strong id="uptime">–</strong><p>Ø der aktiven Monitore</p></article>
+   <article><span><i data-icon="clock"></i> Antwortzeit</span><strong id="latency">–</strong><p>Ø der erreichbaren Dienste</p></article>
+  </div>
+  <section class="list">
+    <div class="tools">
+      <div id="filters"><button class="chosen" data-filter="all">Alle</button><button data-filter="up">Erreichbar</button><button data-filter="down">Gestört</button><button data-filter="paused">Pausiert</button></div>
+      <label class="search"><i data-icon="search"></i><input id="query" type="search" aria-label="Monitore durchsuchen" placeholder="Suchen …"></label>
+    </div>
+    <div class="row labels"><span>Monitor</span><span>Status</span><span>Verlauf</span><span>Antwortzeit</span><span>Uptime</span></div>
+    <div id="rows"></div><p id="empty">Dienste werden geladen …</p>
+    <footer><span id="amount"></span><span id="updated"></span></footer>
+  </section>
+  <p id="error" role="alert"></p>
+</main>
+<dialog id="edit">
+  <form id="form">
+    <div class="line"><h2>Monitor erstellen</h2><button type="button" class="dismiss" aria-label="Schließen">×</button></div>
+    <label>Name<input name="name" required maxlength="60" placeholder="Kundenportal"></label>
+    <label>URL<input name="url" required type="url" placeholder="https://portal.example.com"></label>
+    <p>Die Demo simuliert Messungen. Die URL wird nicht aufgerufen.</p>
+    <output role="alert"></output><button class="primary">Monitor speichern</button>
+  </form>
+</dialog>
+<dialog id="detail">
+  <div class="line"><h2 id="service"></h2><button class="dismiss" aria-label="Schließen">×</button></div>
+  <p id="address"></p><div id="bars"></div><div class="line"><span>Älteste Messung</span><span>Jetzt</span></div>
+  <p id="summary"></p><div class="line"><button class="danger" id="remove">Löschen</button><button class="primary" id="toggle">Pausieren</button></div>
+</dialog>
+<dialog id="developer">
+  <div class="line"><h2>API &amp; Live</h2><button class="dismiss" aria-label="Schließen">×</button></div>
+  <p>Browser und App verwenden dieselbe API. Der Browser authentifiziert sich per HttpOnly-Cookie, die App per Bearer-Token.</p>
+  <label>Live-Verbindung<select id="protocol"><option value="auto">Automatisch · WebSocket mit SSE-Fallback</option><option value="ws">WebSocket</option><option value="sse">Server-Sent Events</option></select></label>
+  <pre>GET     /api/v1/monitors
+POST    /api/v1/monitors
+PATCH   /api/v1/monitors/:id
+DELETE  /api/v1/monitors/:id
+
+WS      /api/v1/ws
+SSE     /api/v1/events</pre>
+  <a href="/api/v1/monitors" target="_blank" rel="noopener">Aktuellen JSON-Datensatz öffnen ↗</a>
+</dialog>
+<dialog id="login"><h2>Puls</h2><p>Öffne einen der beiden Demo-Arbeitsbereiche.</p><div class="line"><button class="primary" data-login="atelier">Atelier Studio</button><button class="primary" data-login="nord">Nord Digital</button></div></dialog>
+</body>
+</html>

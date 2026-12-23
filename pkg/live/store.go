@@ -5,8 +5,8 @@ package live
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -73,14 +73,11 @@ func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Accel-Buffering", "no")
 	seen := map[string]string{}
-	ctrl := http.NewResponseController(w)
+
 	for {
 		patch, id, changed := s.delta(seen)
 		data, _ := json.Marshal(patch)
-		if _, err := fmt.Fprintf(w, "id: %d\ndata: %s\n\n", id, data); err != nil {
-			return
-		}
-		if ctrl.Flush() != nil {
+		if err := WriteEvent(w, strconv.FormatUint(id, 10), "", data); err != nil {
 			return
 		}
 		if wait(r.Context(), changed) != nil {

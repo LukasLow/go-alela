@@ -51,8 +51,12 @@ WERKRAUM_DATA_DIR="$PWD/examples/werkraum/.alela/data" examples/werkraum/.alela/
 examples/cosmos/.alela/server
 examples/web-security/.alela/server
 examples/ui-kit/.alela/server
+examples/saas/.alela/server
 ```
 
+- [Puls](http://127.0.0.1:8807/) is a monitoring SaaS demo with two workspaces,
+  a shared [browser and app API](examples/saas/README.md), SSE and WebSockets.
+  Run `go run ./examples/saas/cmd/watch` in another terminal to follow the same data.
 - [Feldnotizen](http://127.0.0.1:8800/) renders a journal with a shared component,
   layout, slug loader and [JSON route](http://127.0.0.1:8800/api/notizen/nebel).
 - [Studio Kollektiv](http://studio.localhost:8800/) uses the same process on

@@ -5,10 +5,11 @@ build:
 test:
 	go vet ./...
 	go test -race ./...
+	go test -race -tags alela ./examples/saas/server
 	GOOS=js GOARCH=wasm go vet ./examples/cosmos/wasm/cosmos ./examples/solar/wasm/solar ./examples/blockworld/wasm/world
 
 examples: build
-	@set -e; for site in sites solar blockworld werkraum cosmos web-security ui-kit; do .bin/alela build examples/$$site; done
+	@set -e; for site in sites solar blockworld werkraum cosmos web-security ui-kit saas; do .bin/alela build examples/$$site; done
 
 editor:
 	go run ./cmd/vsix

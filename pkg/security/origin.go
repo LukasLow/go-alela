@@ -113,3 +113,12 @@ func SafeRedirect(target string, authorities ...string) bool {
 	}
 	return false
 }
+
+// CheckOrigin requires an explicit matching Origin, including behind a trusted
+// TLS terminator configured through Options.BehindTLSProxy.
+func CheckOrigin(r *http.Request) error {
+	if err := sameOrigin(r, true); err != nil {
+		return err
+	}
+	return nil
+}
