@@ -114,6 +114,10 @@ func (p *compiler) use(path string) string {
 	return name
 }
 func (p *compiler) write(expr string) {
+	if p.web {
+		p.emit("if __alelaErr := %s.WriteString(w, %s); __alelaErr != nil {return __alelaErr}", p.use("github.com/LukasLow/go-alela/pkg/live"), expr)
+		return
+	}
 	p.emit("if _, __alelaErr := %s.WriteString(w, %s); __alelaErr != nil {return __alelaErr}", p.use("io"), expr)
 }
 func (p *compiler) literal(s string) {

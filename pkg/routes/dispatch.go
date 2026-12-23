@@ -39,6 +39,13 @@ func New(sites []Site, resolve func(Site, Route) http.Handler) (http.Handler, er
 func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Handler, error) {
 	mux := http.NewServeMux()
 	exact := http.NewServeMux()
+	// Exact GETs need no parameter extraction. ServeMux still validates every
+	// pattern and handles escaped paths, other verbs, subtrees and redirects.
+	type endpoint struct {
+		pattern string
+		handler http.Handler
+	}
+	var literal map[string]endpoint
 	var fallback http.Handler
 	for _, route := range site.Routes {
 		if resolve == nil {
@@ -65,6 +72,18 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 			pattern := route.Method + " " + route.Path
 			if err := register(mux, pattern, handler); err != nil {
 				return nil, fmt.Errorf("%s: %w", route.File, err)
+			}
+			if site.Config == nil && route.Method == http.MethodGet && route.Path != "/" {
+				path := route.Path
+				if path == "/{$}" {
+					path = "/"
+				}
+				if (path == "/" || !strings.HasSuffix(path, "/")) && !strings.ContainsAny(path, "{%}") {
+					if literal == nil {
+						literal = make(map[string]endpoint)
+					}
+					literal[path] = endpoint{pattern, handler}
+				}
 			}
 			// Discovery URLs have literal paths without a trailing slash.
 			if site.Config != nil && !strings.HasSuffix(route.Path, "/") &&
@@ -155,7 +174,19 @@ func newSiteHandler(site Site, resolve func(Site, Route) http.Handler) (http.Han
 	outer.Handle("/", app)
 	outer.Handle("/_alela/{asset...}", assets(site.Assets, ""))
 	outer.Handle("/static/{asset...}", assets(site.Static, site.Dir))
-	return outer, nil
+	if len(literal) == 0 {
+		return outer, nil
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.RawPath == "" && r.Pattern == "" && r.RequestURI != "*" {
+			if hit, ok := literal[r.URL.Path]; ok {
+				r.Pattern = hit.pattern
+				hit.handler.ServeHTTP(w, r)
+				return
+			}
+		}
+		outer.ServeHTTP(w, r)
+	}), nil
 }
 
 func register(mux *http.ServeMux, pattern string, handler http.Handler) (err error) {

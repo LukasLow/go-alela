@@ -14,7 +14,7 @@ func deniedOrigin() *Failure {
 
 func sameOrigin(r *http.Request, require bool) *Failure {
 	if !require && (r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions) &&
-		!webSocketUpgrade(r.Header.Values("Upgrade")) {
+		!webSocketUpgrade(r.Header["Upgrade"]) {
 		return nil
 	}
 	fetch := r.Header.Values("Sec-Fetch-Site")
@@ -34,8 +34,8 @@ func sameOrigin(r *http.Request, require bool) *Failure {
 		return deniedOrigin()
 	}
 	scheme := "http"
-	policy, _ := r.Context().Value(profileKey{}).(requestPolicy)
-	if r.TLS != nil || policy.https {
+	policy, _ := r.Context().Value(profileKey{}).(*requestPolicy)
+	if r.TLS != nil || policy != nil && policy.https {
 		scheme = "https"
 	}
 	source := authority(origin.Host, scheme)

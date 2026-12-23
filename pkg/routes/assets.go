@@ -14,25 +14,26 @@ import (
 	"strings"
 )
 
+func validAssetPath(name string) bool {
+	return fs.ValidPath(name) && !strings.HasPrefix(name, ".") && !strings.Contains(name, "/.") && !strings.ContainsAny(name, "\\\x00")
+}
+
 func assets(embedded fs.FS, siteDir string) http.Handler {
+	static, _ := embedded.(*embeddedStatic)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("asset")
-		if !fs.ValidPath(name) || name == "." || strings.ContainsAny(name, "\\\x00") {
-			http.NotFound(w, r)
+		// Cache keys come exclusively from validated paths. A hit can reuse
+		// this decision, including for a nested asset.
+		if static != nil && (r.Method == http.MethodGet || r.Method == http.MethodHead) && static.serve(w, r, name) {
 			return
 		}
-		for part := range strings.SplitSeq(name, "/") {
-			if strings.HasPrefix(part, ".") {
-				http.NotFound(w, r)
-				return
-			}
+		if !validAssetPath(name) {
+			http.NotFound(w, r)
+			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
-			return
-		}
-		if static, ok := embedded.(*embeddedStatic); ok && static.serve(w, r, name) {
 			return
 		}
 		files := embedded

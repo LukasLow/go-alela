@@ -62,3 +62,22 @@ func TestEmbeddedCacheBounds(t *testing.T) {
 		t.Fatal("cached a missing file")
 	}
 }
+
+func TestEmbeddedCacheRejectsHiddenPaths(t *testing.T) {
+	files := fstest.MapFS{
+		"dir/ok.css":       {Data: []byte("visible")},
+		".env":             {Data: []byte("hidden")},
+		"dir/.env":         {Data: []byte("hidden")},
+		"dir/.cache/a.css": {Data: []byte("hidden")},
+	}
+	s := &embeddedStatic{FS: files}
+	for _, name := range []string{"dir/ok.css", ".env", "dir/.env", "dir/.cache/a.css", "dir/../.env", "dir/ok.css"} {
+		_, ok := s.lookup(name)
+		if ok != (name == "dir/ok.css") {
+			t.Fatalf("unexpected cache decision for %s", name)
+		}
+	}
+	if len(s.files) != 1 {
+		t.Fatalf("unexpected files in cache: %d", len(s.files))
+	}
+}

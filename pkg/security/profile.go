@@ -50,14 +50,27 @@ type Options struct {
 
 type profileKey struct{}
 type requestPolicy struct {
+	context.Context
 	nonce string
 	https bool
+}
+
+// Keep the policy and its context in one allocation. All unrelated
+// values, cancellation and deadlines come from the parent request.
+func (p *requestPolicy) Value(key any) any {
+	if _, ok := key.(profileKey); ok {
+		return p
+	}
+	return p.Context.Value(key)
 }
 
 // Nonce returns the cryptographically random document nonce installed by Wrap.
 // Use it only on script and style elements written by trusted renderers.
 func Nonce(r *http.Request) string {
-	policy, _ := r.Context().Value(profileKey{}).(requestPolicy)
+	policy, _ := r.Context().Value(profileKey{}).(*requestPolicy)
+	if policy == nil {
+		return ""
+	}
 	return policy.nonce
 }
 
@@ -80,8 +93,8 @@ func Wrap(next http.Handler, opts Options) http.Handler {
 	hosts := append([]string(nil), opts.Hosts...)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce := rand.Text()
-		profile := requestPolicy{nonce, opts.HSTS || opts.BehindTLSProxy || r.TLS != nil}
-		r = r.WithContext(context.WithValue(r.Context(), profileKey{}, profile))
+		profile := &requestPolicy{Context: r.Context(), nonce: nonce, https: opts.HSTS || opts.BehindTLSProxy || r.TLS != nil}
+		r = r.WithContext(profile)
 		out := &profileWriter{ResponseWriter: w, request: r, allowWASM: opts.AllowWASM, mode: opts.Mode, hsts: opts.HSTS, suffix: suffix}
 		defer func() {
 			if failure := recover(); failure != nil {

@@ -39,7 +39,7 @@ func (s *embeddedStatic) lookup(name string) (staticResponse, bool) {
 	full := len(s.files) >= 256 || s.size >= 4<<20
 	remaining := (4 << 20) - s.size
 	s.mu.RUnlock()
-	if ok || full {
+	if ok || full || !validAssetPath(name) {
 		return hit, ok
 	}
 	info, err := fs.Stat(s.FS, name)

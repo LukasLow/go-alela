@@ -49,6 +49,10 @@ def measure(args, out, ids):
     bun = run("docker", "build", "-q", "benchmarks/ssr/svelte").splitlines()[-1]
     mount = f"{out}:/bench:ro"
     server = ["docker", "run", "--rm", "-d", "--cpus=1", "--memory=512m", "-v", mount]
+    if args.baseline:
+        shutil.copyfile(args.baseline, out / "baseline")
+        (out / "baseline").chmod(0o755)
+        ids["base"] = run(*server, "--entrypoint", "/bench/baseline", IMAGE, "-addr", "0.0.0.0:8093")
     ids["go"] = run(*server, "--entrypoint", "/bench/server", IMAGE, "-addr", "0.0.0.0:8093")
     ids["bun"] = run(*server, "-e", "PAIRED=1", bun)
 
@@ -68,7 +72,7 @@ def measure(args, out, ids):
             if first[1] == second[1] or first[0] != second[0]:
                 raise ValueError(f"{name} {runtime} reused a nonce or changed policy")
             policies.append(first[0])
-        if policies[0] != policies[1]:
+        if any(policy != policies[0] for policy in policies[1:]):
             raise ValueError(f"{name} security policy mismatch: {policies}")
         print("verified", name, flush=True)
     if args.check:
@@ -78,9 +82,12 @@ def measure(args, out, ids):
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(FIELDS)
         for turn in range(args.rounds):
+            order = list(ids)
+            offset = turn % len(order)
+            order = order[offset:] + order[:offset]
             for name, case in cases.items():
                 for clients in args.clients:
-                    for runtime in list(ids)[::(-1 if turn % 2 else 1)]:
+                    for runtime in order:
                         load(runtime, case, clients, 1)
                         row = [runtime, turn + 1, name, *load(runtime, case, clients, args.seconds).split(",")]
                         writer.writerow(row)
@@ -96,6 +103,7 @@ def measure(args, out, ids):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", type=Path, help="trusted Linux Alela server binary for the same fixture")
     parser.add_argument("--case")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--clients", type=int, nargs="+", default=[1, 32])
