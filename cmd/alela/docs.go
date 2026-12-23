@@ -38,6 +38,9 @@ func writeDocs(out io.Writer, args []string) error {
 			return err
 		}
 		title, _, _ := strings.Cut(string(body), "\n")
+		if topic == "skill" {
+			title = "Agent entry point (SKILL.md)"
+		}
 		if _, err = fmt.Fprintf(out, "  %-14s %s\n", topic, strings.TrimPrefix(title, "# ")); err != nil {
 			return err
 		}

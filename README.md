@@ -9,6 +9,13 @@ examples use only the Go standard library.
 
 Run `alela docs` for the offline manual. See [contract tests](tests/README.md) and [performance cases](benchmarks/README.md).
 
+To add the agent entry point to an existing application, choose a new skill directory. The CLI writes Markdown to stdout and leaves the application untouched.
+
+```sh
+mkdir -p .agents/skills/alela
+(set -C && alela docs skill > .agents/skills/alela/SKILL.md)
+```
+
 ## Start a Go application
 
 Run these commands from the framework checkout with Go 1.27.4 or newer.

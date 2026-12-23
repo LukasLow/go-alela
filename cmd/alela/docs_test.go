@@ -23,7 +23,11 @@ func TestOfflineDocs(t *testing.T) {
 		if err := writeDocs(&page, []string{topic}); err != nil {
 			t.Fatal(err)
 		}
-		if !strings.HasPrefix(page.String(), "# ") || !strings.Contains(index.String(), "  "+topic+" ") {
+		prefix := "# "
+		if topic == "skill" {
+			prefix = "---\nname: alela\n"
+		}
+		if !strings.HasPrefix(page.String(), prefix) || !strings.Contains(index.String(), "  "+topic+" ") {
 			t.Fatalf("missing page or index entry for %s", topic)
 		}
 	}
