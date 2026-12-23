@@ -2,6 +2,7 @@ package benchmarks
 
 import (
 	"embed"
+	"io/fs"
 	"net/http/httptest"
 	"testing"
 
@@ -15,20 +16,27 @@ var public embed.FS
 // Measure dispatch with real static assets and a controlled response writer.
 // Compiled SSR is measured by paired.py, never simulated by this benchmark.
 func BenchmarkHTTP(b *testing.B) {
-	h, err := routes.New([]routes.Site{{ID: "www", Hosts: []string{"example.test"}, Static: routes.EmbeddedStatic(public, "ssr/go/static")}}, nil)
+	raw, err := fs.Sub(public, "ssr/go/static")
 	if err != nil {
 		b.Fatal(err)
 	}
-	h = security.Wrap(h, security.Options{})
+	cached := routes.EmbeddedStatic(public, "ssr/go/static")
 	for _, tc := range []struct {
 		name, method, path string
 		status             int
+		files              fs.FS
 	}{
-		{"static", "GET", "/static/theme.css", 200},
-		{"metadata", "HEAD", "/static/theme.css", 200},
-		{"missing", "GET", "/missing", 404},
+		{"uncached", "GET", "/static/theme.css", 200, raw},
+		{"static", "GET", "/static/theme.css", 200, cached},
+		{"metadata", "HEAD", "/static/theme.css", 200, cached},
+		{"missing", "GET", "/missing", 404, cached},
 	} {
 		b.Run(tc.name, func(b *testing.B) {
+			h, err := routes.New([]routes.Site{{ID: "www", Hosts: []string{"example.test"}, Static: tc.files}}, nil)
+			if err != nil {
+				b.Fatal(err)
+			}
+			h = security.Wrap(h, security.Options{})
 			r := httptest.NewRequest(tc.method, "http://example.test"+tc.path, nil)
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, r)

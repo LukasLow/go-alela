@@ -5,7 +5,9 @@ import (
 	"io/fs"
 	"net/http/httptest"
 	"reflect"
+	"strconv"
 	"testing"
+	"testing/fstest"
 )
 
 //go:embed README.md
@@ -34,5 +36,29 @@ func TestEmbeddedStaticParity(t *testing.T) {
 				t.Fatalf("got %d %v (%d bytes), want %d %v (%d bytes)", got.Code, got.Header(), got.Body.Len(), want.Code, want.Header(), want.Body.Len())
 			}
 		})
+	}
+}
+
+func TestEmbeddedCacheBounds(t *testing.T) {
+	files := fstest.MapFS{}
+	for i := range 260 {
+		files[strconv.Itoa(i)+".txt"] = &fstest.MapFile{Data: []byte("file")}
+	}
+	files["large.txt"] = &fstest.MapFile{Data: make([]byte, 65537)}
+	cached := &embeddedStatic{FS: files}
+	if _, ok := cached.lookup("large.txt"); ok {
+		t.Fatal("oversized file cached")
+	}
+	for i := range 260 {
+		_, _ = cached.lookup(strconv.Itoa(i) + ".txt")
+	}
+	if len(cached.files) != 256 || cached.size != 256*4 {
+		t.Fatalf("entries %d, bytes %d", len(cached.files), cached.size)
+	}
+	if _, ok := cached.lookup("0.txt"); !ok {
+		t.Fatal("existing entry lost at capacity")
+	}
+	if _, ok := cached.lookup("absent.txt"); ok {
+		t.Fatal("cached a missing file")
 	}
 }

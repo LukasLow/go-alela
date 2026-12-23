@@ -37,12 +37,13 @@ func (s *embeddedStatic) lookup(name string) (staticResponse, bool) {
 	s.mu.RLock()
 	hit, ok := s.files[name]
 	full := len(s.files) >= 256 || s.size >= 4<<20
+	remaining := (4 << 20) - s.size
 	s.mu.RUnlock()
 	if ok || full {
 		return hit, ok
 	}
 	info, err := fs.Stat(s.FS, name)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 {
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 || info.Size() > int64(remaining) {
 		return staticResponse{}, false
 	}
 	body, err := fs.ReadFile(s.FS, name)
@@ -68,23 +69,26 @@ func (s *embeddedStatic) lookup(name string) (staticResponse, bool) {
 
 func (s *embeddedStatic) serve(w http.ResponseWriter, r *http.Request, name string) bool {
 	for _, key := range [...]string{"Range", "If-Range", "If-Match", "If-None-Match", "If-Modified-Since", "If-Unmodified-Since"} {
-		if r.Header.Get(key) != "" {
+		if len(r.Header[key]) != 0 {
 			return false
 		}
 	}
 	h := w.Header()
-	if h.Get("Content-Encoding") != "" {
+	if len(h["Content-Encoding"]) != 0 {
 		return false
 	}
 	file, ok := s.lookup(name)
 	if !ok {
 		return false
 	}
+	// One request-local backing array. Bound capacities so Header.Add
+	// on one key never overwrites a neighboring value.
+	values := [...]string{file.mime, "bytes", file.length}
 	if _, set := h["Content-Type"]; !set {
-		h.Set("Content-Type", file.mime)
+		h["Content-Type"] = values[:1:1]
 	}
-	h.Set("Accept-Ranges", "bytes")
-	h.Set("Content-Length", file.length)
+	h["Accept-Ranges"] = values[1:2:2]
+	h["Content-Length"] = values[2:3:3]
 	w.WriteHeader(http.StatusOK)
 	if r.Method == http.MethodGet {
 		_, _ = w.Write(file.body)
