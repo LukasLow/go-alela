@@ -3,3 +3,5 @@
 **/.alela/
 **/.alela-build-*
 *.vsix
+
+/.worktrees/

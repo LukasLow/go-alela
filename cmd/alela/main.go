@@ -20,6 +20,7 @@ import (
 )
 
 const usage = `Alela Go · web compiler
+  alela docs [TOPIC]
   alela init [DIR]
   alela bundle [DIR]
   alela new NAME
@@ -45,6 +46,9 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	}
 	op := args[0]
+	if op == "docs" {
+		return writeDocs(os.Stdout, args[1:])
+	}
 	flags := flag.NewFlagSet(op, flag.ContinueOnError)
 	addr := flags.String("addr", "127.0.0.1:8080", "listen address")
 	output := flags.String("o", "", "output path")

@@ -7,6 +7,8 @@ examples use only the Go standard library.
 
 [Web contract](.spec/01-web.md) · [Port status](.spec/02-port-status.md) · [Publication and security](.spec/03-publication.md) · [Benchmarks](benchmarks/results/README.md)
 
+Run `alela docs` for the offline manual. See [contract tests](tests/README.md) and [performance cases](benchmarks/README.md).
+
 ## Start a Go application
 
 Run these commands from the framework checkout with Go 1.27.4 or newer.
