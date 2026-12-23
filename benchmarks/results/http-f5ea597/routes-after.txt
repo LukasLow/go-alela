@@ -1,0 +1,26 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela/pkg/routes
+cpu: Apple M1 Max
+BenchmarkConfiguredDispatchWithSecurity/exact-10         	  366445	       950.1 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-10         	  392391	       950.8 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-10         	  389170	       937.2 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-10         	  395220	       951.4 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-10         	  380947	       946.4 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-fallback-10         	  397101	       953.2 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-fallback-10         	  395516	       947.3 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-fallback-10         	  393378	       942.5 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-fallback-10         	  386466	       959.5 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/exact-fallback-10         	  377473	       951.2 ns/op	    1280 B/op	      11 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-10                  	  335978	      1069 ns/op	    1296 B/op	      12 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-10                  	  330562	      1088 ns/op	    1296 B/op	      12 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-10                  	  328431	      1075 ns/op	    1296 B/op	      12 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-10                  	  344334	      1047 ns/op	    1296 B/op	      12 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-10                  	  336218	      1065 ns/op	    1296 B/op	      12 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-fallback-10         	  300992	      1190 ns/op	    1312 B/op	      13 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-fallback-10         	  326287	      1181 ns/op	    1312 B/op	      13 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-fallback-10         	  314100	      1191 ns/op	    1312 B/op	      13 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-fallback-10         	  297745	      1184 ns/op	    1312 B/op	      13 allocs/op
+BenchmarkConfiguredDispatchWithSecurity/param-fallback-10         	  323398	      1182 ns/op	    1312 B/op	      13 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela/pkg/routes	7.435s

@@ -2,7 +2,7 @@
 
 ## Paired HTTP cases
 
-[HTTP optimization rounds](results/http-rounds/README.md) · [Initial paired measurements](results/paired.md)
+[Three-way comparison against f5ea597](results/http-f5ea597/README.md) · [HTTP optimization rounds](results/http-rounds/README.md) · [Initial paired measurements](results/paired.md)
 
 Use `--baseline PATH` with a trusted Linux server binary built from the same fixture for three-way comparisons. Use a multiple of three rounds to balance order. The optional [transport probe](transport_probe.py) builds a diagnostic binary with a temporary standard-library overlay. It is separate from the stock results.
 

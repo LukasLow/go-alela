@@ -1,0 +1,21 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela/benchmarks
+cpu: Apple M1 Max
+BenchmarkHTTP/uncached         	   83448	      7031 ns/op	 652.87 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached         	   85520	      6982 ns/op	 657.44 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached         	   85454	      6951 ns/op	 660.30 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached         	   88963	      6987 ns/op	 656.96 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached         	   85825	      7215 ns/op	 636.16 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/static           	  122353	      4993 ns/op	 919.30 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static           	  122803	      4932 ns/op	 930.59 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static           	  125582	      4855 ns/op	 945.49 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static           	  125052	      4936 ns/op	 929.97 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static           	  124526	      4907 ns/op	 935.48 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/metadata         	  179977	      3400 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata         	  177586	      3405 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata         	  171198	      3712 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata         	  162277	      3536 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata         	  178293	      3415 ns/op	    3208 B/op	      24 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela/benchmarks	9.345s

@@ -1,0 +1,26 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela/benchmarks
+cpu: Apple M1 Max
+BenchmarkHTTP/uncached-10         	  229302	      5396 ns/op	 850.66 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached-10         	  230164	      5281 ns/op	 869.17 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached-10         	  228117	      5288 ns/op	 868.04 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached-10         	  228342	      5264 ns/op	 872.01 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/uncached-10         	  226881	      5990 ns/op	 766.23 MB/s	   13004 B/op	      32 allocs/op
+BenchmarkHTTP/static-10           	  337743	      3633 ns/op	1263.39 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static-10           	  328560	      3649 ns/op	1258.02 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static-10           	  313526	      3717 ns/op	1234.96 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static-10           	  322123	      3644 ns/op	1259.47 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/static-10           	  332764	      3651 ns/op	1257.36 MB/s	    8072 B/op	      25 allocs/op
+BenchmarkHTTP/metadata-10         	  478596	      2472 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata-10         	  496525	      2419 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata-10         	  525969	      2474 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata-10         	  501490	      2484 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/metadata-10         	  483129	      2481 ns/op	    3208 B/op	      24 allocs/op
+BenchmarkHTTP/missing-10          	  589519	      1982 ns/op	   9.58 MB/s	    2161 B/op	      25 allocs/op
+BenchmarkHTTP/missing-10          	  656894	      1940 ns/op	   9.79 MB/s	    2161 B/op	      25 allocs/op
+BenchmarkHTTP/missing-10          	  610339	      1988 ns/op	   9.56 MB/s	    2161 B/op	      25 allocs/op
+BenchmarkHTTP/missing-10          	  612361	      1993 ns/op	   9.54 MB/s	    2161 B/op	      25 allocs/op
+BenchmarkHTTP/missing-10          	  602661	      1995 ns/op	   9.52 MB/s	    2161 B/op	      25 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela/benchmarks	24.630s

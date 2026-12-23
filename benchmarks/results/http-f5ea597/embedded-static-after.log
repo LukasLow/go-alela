@@ -1,0 +1,26 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela/pkg/routes
+cpu: Apple M1 Max
+BenchmarkEmbeddedStaticGET/plain           	  587049	      1113 ns/op	1421.53 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain           	  570692	      1112 ns/op	1422.10 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain           	  551499	      1123 ns/op	1408.50 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain           	  557462	      1110 ns/op	1425.39 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain           	  572086	      1170 ns/op	1352.29 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain-8         	  803637	       739.9 ns/op	2138.16 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain-8         	  969043	       742.2 ns/op	2131.62 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain-8         	  835610	       761.6 ns/op	2077.26 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain-8         	  778243	       740.3 ns/op	2137.06 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/plain-8         	  850320	       757.9 ns/op	2087.36 MB/s	    1884 B/op	       7 allocs/op
+BenchmarkEmbeddedStaticGET/cached          	 2948721	       202.5 ns/op	7813.15 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached          	 2956242	       205.8 ns/op	7688.43 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached          	 2981184	       202.9 ns/op	7795.67 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached          	 2999004	       201.8 ns/op	7840.76 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached          	 2697349	       202.3 ns/op	7819.17 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached-8        	13698616	        44.96 ns/op	35187.39 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached-8        	13724427	        48.54 ns/op	32591.40 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached-8        	11517225	        54.10 ns/op	29241.66 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached-8        	12378205	        48.19 ns/op	32825.49 MB/s	      48 B/op	       1 allocs/op
+BenchmarkEmbeddedStaticGET/cached-8        	12594535	        49.09 ns/op	32225.93 MB/s	      48 B/op	       1 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela/pkg/routes	14.076s

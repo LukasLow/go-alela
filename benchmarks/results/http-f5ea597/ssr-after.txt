@@ -1,0 +1,36 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/LukasLow/go-alela/pkg/live
+cpu: Apple M1 Max
+BenchmarkDynamicSSR/Clean         	  127474	      2828 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Clean         	  126481	      2830 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Clean         	  127095	      2834 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Clean         	  126730	      2829 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Clean         	  126567	      2830 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Sparse        	   93244	      3868 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Sparse        	   93152	      3860 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Sparse        	   93253	      3873 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Sparse        	   92254	      3867 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Sparse        	   93062	      3857 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Dense         	   41179	      8728 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Dense         	   41032	      8733 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Dense         	   41240	      8734 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Dense         	   41262	      8744 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/Dense         	   40965	      8754 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongClean     	   22167	     16192 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongClean     	   22405	     16044 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongClean     	   22473	     16029 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongClean     	   22384	     16061 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongClean     	   22393	     16031 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongSparse    	   21116	     17047 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongSparse    	   21120	     17055 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongSparse    	   20806	     17198 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongSparse    	   21012	     17163 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongSparse    	   20758	     17233 ns/op	       3 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongDense     	    5260	     70750 ns/op	      78 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongDense     	    5316	     67672 ns/op	      77 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongDense     	    5301	     67665 ns/op	      77 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongDense     	    5306	     67747 ns/op	      77 B/op	       0 allocs/op
+BenchmarkDynamicSSR/LongDense     	    5253	     67810 ns/op	      78 B/op	       0 allocs/op
+PASS
+ok  	github.com/LukasLow/go-alela/pkg/live	11.022s
