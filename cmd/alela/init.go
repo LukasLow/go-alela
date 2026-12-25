@@ -114,10 +114,7 @@ func projectBuild(ctx context.Context, root, output string, cache *build.ViewCac
 	if err := requireMain(ctx, root); err != nil {
 		return err
 	}
-	if err := cache.Bundle(ctx, root); err != nil {
-		return err
-	}
-	return compileProject(ctx, root, output)
+	return cache.WithBundle(ctx, root, func() error { return compileProject(ctx, root, output) })
 }
 
 func compileProject(ctx context.Context, root, output string) error {

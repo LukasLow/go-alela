@@ -144,18 +144,37 @@ func Bundle(ctx context.Context, root string) error {
 
 // Bundle refreshes the project using previously compiled views when their inputs match.
 func (cache *ViewCache) Bundle(ctx context.Context, root string) error {
-	return cache.bundle(ctx, root, false)
+	return cache.WithBundle(ctx, root, nil)
+}
+
+// WithBundle holds the project lock through publication and the optional
+// consumer, so another CLI cannot replace generated code during compilation.
+func (cache *ViewCache) WithBundle(ctx context.Context, root string, consume func() error) error {
+	return cache.bundle(ctx, root, false, consume)
 }
 
 // CheckBundle compares a freshly generated application with its published
 // sources without replacing the facade, registry or ownership manifest.
 func CheckBundle(ctx context.Context, root string) error {
-	return (*ViewCache)(nil).bundle(ctx, root, true)
+	return WithCheckedBundle(ctx, root, nil)
 }
 
-func (cache *ViewCache) bundle(ctx context.Context, root string, checkOnly bool) error {
+// WithCheckedBundle keeps the verified output stable until consume returns.
+func WithCheckedBundle(ctx context.Context, root string, consume func() error) error {
+	return (*ViewCache)(nil).bundle(ctx, root, true, consume)
+}
+
+func (cache *ViewCache) bundle(ctx context.Context, root string, checkOnly bool, consume func() error) error {
 	root, err := filepath.Abs(root)
 	if err != nil {
+		return err
+	}
+	unlock, err := lockProject(root)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	return withRouteInputs(ctx, root, func(tmp, module string, ids []string) error {
@@ -200,7 +219,13 @@ func (cache *ViewCache) bundle(ctx context.Context, root string, checkOnly bool)
 		if err != nil {
 			return err
 		}
-		return publishProject(ctx, root, out, facade, checkOnly)
+		if err := publishProject(ctx, root, out, facade, checkOnly); err != nil {
+			return err
+		}
+		if consume != nil {
+			return consume()
+		}
+		return nil
 	})
 }
 

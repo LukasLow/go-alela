@@ -159,10 +159,7 @@ func run(ctx context.Context, args []string) error {
 			if err = requireMain(ctx, root); err != nil {
 				return err
 			}
-			if err = build.CheckBundle(ctx, root); err != nil {
-				return err
-			}
-			err = compileProject(ctx, root, bin)
+			err = build.WithCheckedBundle(ctx, root, func() error { return compileProject(ctx, root, bin) })
 		} else {
 			err = projectBuild(ctx, root, bin, cache)
 		}
