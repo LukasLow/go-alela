@@ -1,5 +1,18 @@
 # Alela Go changelog
 
+## 0.0.2
+
+- Bundled runtime sources and client scripts carry MPL-2.0 notices. The VS Code
+  extension (0.3.1) includes the license and declares MPL-2.0.
+- Standalone init no longer takes a checkout path from compiler debug data.
+- Strict project checks hold the lock through audit and compilation. Dev
+  retries edits when another process temporarily owns the project lock.
+- Managed servers allow active HTTP requests to finish during shutdown.
+  Custom streams can observe shutdown with live.ServerStopping.
+- Enhanced POST forms tolerate controls named after DOM properties, respect
+  submitter overrides and leave other methods to the browser. The Go suite
+  also exercises the client test when a supported Node version is available.
+
 ## 0.0.1
 
 Initial development release based on the stabilization work through b73c5f5. Native Windows verification is outstanding.

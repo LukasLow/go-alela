@@ -11,6 +11,10 @@
   `data-slot="count"`. Serve a shared `live.New(...)` store at that endpoint.
   An initial snapshot is followed by changed keys. Reconnection receives a
   fresh snapshot. Add `data-live-form` to progressively enhance a POST form.
+  GET and dialog submissions use normal browser behavior.
+  For custom long-lived streams, select on both `r.Context().Done()` and
+  `live.ServerStopping(r.Context())` to exit when a managed server drains.
+  The latter channel is nil under an independently managed HTTP server.
   The store is process-local. Scope stores to the users allowed to read them.
 - Include `<script defer src="/_alela/wasm.js"></script>` on a page with
   `<canvas data-wasm="solar"></canvas>`. Alela builds the corresponding

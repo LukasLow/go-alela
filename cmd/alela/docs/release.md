@@ -27,6 +27,8 @@ configuration. Run the four application commands above starting at bundle.
 Review changes to the facade and registry together. CI can run strict check
 before any regeneration to detect drift.
 
+On Windows and other systems using a directory lock, even a strict check
+needs a writable project root to create and remove .alela-bundle.lock.
 A competing bundle, strict check or project build fails with "bundle in progress".
 Let the active process finish, then retry. On Windows and other systems using
 the directory fallback, an abrupt exit can leave an empty .alela-bundle.lock

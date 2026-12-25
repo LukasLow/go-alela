@@ -2,9 +2,11 @@
 
 Run these commands from a checkout of go-alela with Go 1.27.4 or newer.
 
-    go build -o .bin/alela ./cmd/alela
+    go build -trimpath -o .bin/alela ./cmd/alela
     .bin/alela init /tmp/catalog
     .bin/alela dev -addr 127.0.0.1:8080 /tmp/catalog
+
+The checkout and new applications require Go 1.27.4. The bundled runtime module retains its Go 1.25 directive for existing consumers.
 
 Choose an empty directory. Set ALELA_SOURCE to an absolute path to select a checkout explicitly. Without an available checkout, init uses a copy of the bundled runtime under alela/runtime. Check the local replace in go.mod after moving the checkout.
 
