@@ -47,7 +47,7 @@ Run it with `go test -count=1 ./tests -run '^TestProject$/^app-greeting$'`. The 
 
 * [Route cases](testdata/routes) use the same JSON format with a standalone scanner layout under `repo/`. Route handlers return a marker such as `default GET /robots.txt`. This checks dispatch independently of code generation. Built-in endpoints and assets use their real responses.
 * [Project tests](project_test.go) use named overlays in [testdata/projects](testdata/projects) for mutations, expected failures and CLI output. The suite builds the CLI once and initializes one shared starter lazily. Each test changes its own temporary copy. At most three project cases run concurrently. Short mode keeps lightweight project checks and skips full app compilation and dev restarts.
-* [Dev tests](dev_test.go) run the actual CLI with a file-based signal probe and no listener. The fallback main.go edit checks that rebuilding works. The probe skips Windows and does not simulate open network connections.
+* [Dev tests](dev_test.go) run the actual CLI with a file-based signal probe and no listener. The fallback main.go edit checks that rebuilding works. The probe handles both POSIX interrupts and the managed Windows stdin pipe. TestLiveShutdown in pkg/web opens real SSE and WebSocket connections in a subprocess.
 * [Live forms](testdata/live-form/submit.mjs) exercise the real submission listener with an intercepted fetch and Go form parsing. Use Node 22+ for this test. It skips if Node is missing. No package installation is required.
 
 ## Review coverage
@@ -76,4 +76,19 @@ See the [joint review](../.todo/README.md) and [Neon follow-up](../.todo/neon.md
 
 The suite requires handler validation during bundling, strict drift detection without publishing changes, standalone initialization outside the checkout and URL-encoded default text forms. Explicit multipart forms and file uploads retain multipart encoding. Strict mode still executes project build steps such as external Makefiles.
 
-Additional controls cover cold versus incremental output after edits, errors, renames and deletion, multi-host isolation, duplicate methods, SSE framing, and the compiled catalog's page, API and asset requests. Future coverage should exercise concurrent writers, live connections during shutdown, real browser navigation, Windows restarts and cross-site module references. Proposed features such as independent listeners and a multi-host starter remain separate from the defect list.
+Additional controls cover cold versus incremental output after edits, errors, renames and deletion, multi-host isolation, duplicate methods, SSE framing, and the compiled catalog's page, API and asset requests.
+
+## Release checks
+
+- TestConcurrentBundle holds a separate CLI inside a Makefile while another writer attempts publication. TestBundleConsumerLock checks writer and strict-check consumers and release after errors.
+- TestCrossSiteModuleLinks in pkg/audit verifies destination-specific Go WASM, loader and external module links. TestMultiHostStarter in cmd/alela compiles and probes shared and separate listeners.
+- TestBrowserLifecycle compiles a private fixture, opens a disposable headless Chromium profile and checks three page loads, scoped action cleanup, a form with a submitter named action, SSE subscription cleanup and Go WASM startup. No driver installation is required.
+- The [application load checks](../benchmarks/results/stability/README.md) are separate from routine tests.
+
+```sh
+ALELA_BROWSER=/path/to/chromium go test -count=1 -run '^TestBrowserLifecycle$' ./tests
+go test -count=1 -race ./pkg/web ./pkg/live
+GOFLAGS=-count=1 make test
+```
+
+On Windows run the native CLI, web and dev tests before claiming restart support. A cross-build alone cannot establish pipe delivery, process cleanup or directory replacement semantics.

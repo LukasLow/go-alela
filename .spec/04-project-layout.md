@@ -1,6 +1,6 @@
 # Alela SaaS project layout
 
-Implementation status. The initial CLI now supports a single-site dashboard starter, +api.alela, shared assets and components for www and app, multiple host mappings, bundle.go and zz_output. Development reuses compiled views in memory and checks output ownership. The full SaaS starter, separate listener groups, opt-in shared policy, document templates and persistent compiler cache remain proposals. See the [usage guide](../README.md).
+Implementation status. The initial CLI now supports a single-site dashboard starter, +api.alela, shared assets and components for www and app, multiple host mappings, bundle.go and zz_output. Development reuses compiled views in memory and checks output ownership. The optional --multi-host starter supports www, app and api on a shared address or separate host-restricted processes. The full SaaS starter, multiple listeners within one process, opt-in shared policy, document templates and persistent compiler cache remain proposals. See the [usage guide](../README.md).
 
 Original design proposal. The [existing builder](../pkg/build/build.go) generates a temporary project. The [current dispatcher](../pkg/routes/dispatch.go) selects a site by host on one server address. The commands and conventions below describe a future starter.
 

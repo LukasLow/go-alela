@@ -12,4 +12,4 @@ To expose one API for a browser and a native client put this line in alela/route
 
 Implement Show(w http.ResponseWriter, r *http.Request) in pkg/status. Add one declaration per method. Return explicit status codes and a Content-Type. Enforce authentication and resource ownership in the handler or middleware for every client.
 
-Put public assets in alela/static/www or alela/static/+shared. Use /static/ for URLs. Keep /_alela/ for runtime assets. Avoid top-level wildcards that can swallow discovery endpoints. Verify with alela routes DIR and HTTP tests.
+Put public assets in alela/static/www or alela/static/+shared. Use /static/ for URLs. Keep /_alela/ for runtime assets. For configured sites, explicit literal handlers can override discovery endpoints. Matching discovery files precede wildcard routes. Test discovery and health responses on each host. Verify with alela routes DIR and HTTP tests.

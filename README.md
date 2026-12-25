@@ -30,7 +30,9 @@ This creates a small dashboard, a JSON status endpoint and a Go module. When a f
 
 Edit `alela/routes/www/+page.alela` and `alela/static/www/style.css`. The declaration `GET status.Show` in `alela/routes/www/api/v1/status/+api.alela` binds a standard HTTP handler in `pkg/status`. Each additional route line binds a different method. Use one directory per site under `alela/routes`. With multiple sites, provide `alela/sites/<site>.json` with explicit hosts for each. The current server listens on one address. The www and app sites inherit public static files and components from their respective `+shared` directories, with local files taking precedence. Keep private data outside these directories.
 
-`alela bundle DIR` refreshes the generated `alela/bundle.go` and `alela/zz_output`. Keep both together for plain `go build .`. Build, dev, ordinary check and run refresh them automatically. Strict check compares generated sources without publishing changes. Run `alela bundle DIR` to reconcile stale output before CI. During dev a bounded in-memory cache reuses unchanged view code. A manifest protects locally changed outputs from replacement. A dirty generated directory requires moving your changes aside before regeneration. Use one bundler at a time.
+`alela bundle DIR` refreshes the generated `alela/bundle.go` and `alela/zz_output`. Keep both together for plain `go build .`. Build, dev, ordinary check and run refresh them automatically. Strict check compares generated sources without publishing changes. Run `alela bundle DIR` to reconcile stale output before CI. During dev a bounded in-memory cache reuses unchanged view code. A manifest protects locally changed outputs from replacement. A dirty generated directory requires moving your changes aside before regeneration. Overlapping publishers report a project lock error. Retry when the active command finishes.
+
+For a three-site project use `alela init --multi-host team`. See the [starter and listener examples](cmd/alela/docs/start.md) and [upgrade and deployment guide](cmd/alela/docs/release.md). Each process listens on one address.
 
 ## Quick start with the original layout
 
