@@ -12,7 +12,15 @@ test('live forms preserve repeated text fields and multipart files', async () =>
     }
   };
   globalThis.MutationObserver = class { observe() {} };
-  globalThis.HTMLFormElement = class {
+  globalThis.Element = class {
+    closest() { return null; }
+    matches(selector) { return selector === 'form[data-live-form]'; }
+    querySelector() { return null; }
+    dispatchEvent(event) { if (event.type === 'alela:error') throw event.detail; }
+  };
+  globalThis.HTMLFormElement = class extends Element {
+    get method() { return 'post'; }
+    get dataset() { return this.state; }
     get action() { return 'https://example.test/save'; }
     get enctype() { return this.encoding; }
   };
@@ -29,13 +37,9 @@ test('live forms preserve repeated text fields and multipart files', async () =>
     return new Response(null, {status: 204});
   };
   await import('./live.js');
-  const form = {
-    matches: () => true,
-    action: {name: 'action'},
-    dataset: {},
-    dispatchEvent(event) { assert.equal(event.type, 'alela:saved'); },
-    querySelector: () => null
-  };
+  const form = new HTMLFormElement();
+  form.state = {};
+  Object.defineProperty(form, 'action', {value: {name: 'action'}});
   for (const [enctype, upload, media] of [
     ['application/x-www-form-urlencoded', false, 'application/x-www-form-urlencoded'],
     ['multipart/form-data', false, 'multipart/form-data'],
@@ -52,5 +56,16 @@ test('live forms preserve repeated text fields and multipart files', async () =>
       assert.equal(file.name, 'file.txt');
       assert.equal(await file.text(), 'contents');
     }
+  }
+  const submitter = {
+    hasAttribute: key => ['formaction', 'formmethod'].includes(key),
+    formAction: 'https://example.test/alternate', formMethod: 'post'
+  };
+  await submit({target: form, submitter, preventDefault() {}});
+  assert.equal(request.url, submitter.formAction);
+  for (const formMethod of ['get', 'dialog']) {
+    request = null;
+    await submit({target: form, submitter: {...submitter, formMethod}, preventDefault: assert.fail});
+    assert.equal(request, null);
   }
 });

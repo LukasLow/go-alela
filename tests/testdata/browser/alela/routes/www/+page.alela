@@ -6,7 +6,7 @@
 <body data-boots=""><main>
 <section data-scope data-live="/events"><span data-slot="state"></span>
 <button c:on:click={count}>Count</button><output c:text={total}></output></section>
-<form data-live-form method="post" action="/save"><input name="name" value="élan & go"><button name="action" value="save">Save</button></form>
+<form data-live-form method="post" action="/save"><input name="name" value="élan & go"><input type="hidden" name="matches"><input type="hidden" name="dataset"><input type="hidden" name="dispatchEvent"><button name="action" value="save">Save</button></form>
 <canvas data-wasm="probe" aria-label="Test"></canvas>
 <canvas data-wasm="probe" aria-label="Duplicate"></canvas>
 </main></body></html>

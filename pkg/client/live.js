@@ -103,7 +103,7 @@
   });
   for (const event of ['click','change','input','submit']) {
     document.addEventListener(event, e => {
-      const el = e.target.closest('[c\\:on\\:' + event + ']');
+      const el = Element.prototype.closest.call(e.target, '[c\\:on\\:' + event + ']');
       if (el) scope(owner(el)).dispatch(el.getAttribute('c:on:' + event), e, el);
     });
   }
@@ -147,7 +147,7 @@
   new MutationObserver(records => {
     for (const change of records) for (const node of change.removedNodes) {
       if (node.nodeType !== 1 || node.isConnected) continue;
-      for (const el of [node, ...node.querySelectorAll('[data-scope],[data-live]')]) {
+      for (const el of [node, ...Element.prototype.querySelectorAll.call(node, '[data-scope],[data-live]')]) {
         scopes.get(el)?.dispose();
         streams.get(el)?.stream.close();
         streams.delete(el);
@@ -156,26 +156,30 @@
   }).observe(document, {childList:true, subtree:true});
   document.addEventListener('submit', async e => {
     const form = e.target;
-    if (!form.matches('form[data-live-form]') || e.defaultPrevented) return;
+    if (e.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    // Named controls can shadow inherited DOM methods and properties.
+    const native = key => Reflect.get(HTMLFormElement.prototype, key, form);
+    if (!native('matches').call(form, 'form[data-live-form]')) return;
+    const method = e.submitter?.hasAttribute('formmethod') ? e.submitter.formMethod : native('method');
+    if (method !== 'post') return;
     e.preventDefault();
-    if (form.dataset.busy) return;
-    form.dataset.busy = 'true';
+    const dataset = native('dataset');
+    if (dataset.busy) return;
+    dataset.busy = 'true';
     try {
       const data = new FormData(form, e.submitter);
-      // Named controls such as <button name="action"> shadow form properties.
-      const native = key => Reflect.get(HTMLFormElement.prototype, key, form);
       const action = e.submitter?.hasAttribute('formaction') ? e.submitter.formAction : native('action');
       const enctype = e.submitter?.hasAttribute('formenctype') ? e.submitter.formEnctype : native('enctype');
       const multipart = enctype === 'multipart/form-data' || Array.from(data.values()).some(value => typeof value !== 'string');
       const body = multipart ? data : new URLSearchParams(data);
       const response = await fetch(action, {method:'POST', body, headers:{Accept:'application/json'}, mode:'same-origin'});
       if (!response.ok) throw new Error(await response.text());
-      form.dispatchEvent(new Event('alela:saved', {bubbles:true}));
+      native('dispatchEvent').call(form, new Event('alela:saved', {bubbles:true}));
     } catch (error) {
-      const output = form.querySelector('[role=alert]');
+      const output = native('querySelector').call(form, '[role=alert]');
       if (output) output.textContent = error.message;
-      form.dispatchEvent(new CustomEvent('alela:error', {detail:error, bubbles:true}));
-    } finally {delete form.dataset.busy;}
+      native('dispatchEvent').call(form, new CustomEvent('alela:error', {detail:error, bubbles:true}));
+    } finally {delete dataset.busy;}
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();
