@@ -1,11 +1,46 @@
 # Alela Go
 
+[![CI](https://github.com/LukasLow/go-alela/actions/workflows/ci.yml/badge.svg)](https://github.com/LukasLow/go-alela/actions/workflows/ci.yml)
+[![License: MPL-2.0](https://img.shields.io/badge/License-MPL--2.0-blue.svg)](LICENSE)
+
 A web component compiler for Go. Write HTML, scoped CSS and Go in a single
 `.alela` file. Build a website, its API and optional WebAssembly modules into
 one executable. Static pages work without JavaScript. The framework and its
 examples use only the Go standard library.
 
-[Web contract](.spec/01-web.md) · [Port status](.spec/02-port-status.md) · [Publication and security](.spec/03-publication.md) · [Benchmarks](benchmarks/results/README.md)
+[Web contract](.spec/01-web.md) · [Port status](.spec/02-port-status.md) · [Publication and security](.spec/03-publication.md) · [Benchmarks](benchmarks/results/README.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+## At a glance
+
+A single `.alela` file combines typed Go props, server-side Go code, escaped
+HTML templates and scoped CSS — compiled straight to Go and shipped in one
+standalone binary:
+
+```html
+<!-- routes/posts/[slug]/+page.alela -->
+<props>
+  title string
+  tags  []string
+</props>
+<go>
+  import "strings"
+  heading := strings.ToUpper(title)
+</go>
+<article>
+  <h1>{heading}</h1>
+  {#each tags as tag}
+    <span class="tag">{tag}</span>
+  {/each}
+</article>
+<style>
+  article { max-width: 42rem; margin: 3rem auto; font: 16px/1.6 system-ui }
+  .tag { display: inline-block; padding: .15rem .5rem; background: #eef2ff; color: #1e40af }
+</style>
+```
+
+Pair pages with file-based API handlers (`routes/api/posts/[slug]/+get.go`),
+live SSE/WebSocket updates or Go WebAssembly modules — all with zero external
+dependencies.
 
 Run `alela docs` for the offline manual. See [contract tests](tests/README.md) and [performance cases](benchmarks/README.md).
 

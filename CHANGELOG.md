@@ -1,5 +1,17 @@
 # Alela Go changelog
 
+## 0.0.3
+
+- Added GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `gofmt`,
+  `make test` (vet, race detector, tagged SaaS tests, WASM vet), Windows
+  cross-vet and strict checks across all eight examples.
+- Added a top-level `.alela` component example and status badges to `README.md`.
+- Added `SECURITY.md` (vulnerability reporting and deployment boundaries) and
+  `CONTRIBUTING.md` (contributor workflow and verification gates).
+- Audited tracked files and Git history for private paths and credentials and
+  replaced a local benchmark baseline path in `benchmarks/results/http-f5ea597/README.md`
+  with a generic placeholder.
+
 ## 0.0.2
 
 - Bundled runtime sources and client scripts carry MPL-2.0 notices. The VS Code

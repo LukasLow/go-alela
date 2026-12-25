@@ -33,7 +33,7 @@ Relative to f5ea597 all three single-client medians fell (0.5–2.5%) and p95 ro
 Run from the repository root with the archived Linux ARM64 server from f5ea597 (SHA-256 `8e932541a45ad4b96e924568439270d0f2b48acdf21becafe6448cf06dc0c185`). Both Go builds use Go 1.27.4. The unchanged comparison uses Svelte 5.57.2 on Bun 1.4.3.
 
 ```sh
-python3 benchmarks/paired.py --baseline /tmp/speedmaxxing/reports/server-f5ea597 --rounds 3 --seconds 3 --output benchmarks/results/http-f5ea597/requests.csv
+python3 benchmarks/paired.py --baseline /path/to/server-f5ea597 --rounds 3 --seconds 3 --output benchmarks/results/http-f5ea597/requests.csv
 python3 benchmarks/summary.py benchmarks/results/http-f5ea597/requests.csv
 ```
 

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Go test, vet, and strict example checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l cmd pkg examples tests benchmarks)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run release test suite
+        run: make test
+
+      - name: Check Windows cross-compilation
+        run: GOOS=windows GOARCH=amd64 go vet ./...
+
+      - name: Build CLI and run strict example checks
+        run: |
+          make build
+          for site in sites solar blockworld werkraum cosmos web-security ui-kit saas; do
+            .bin/alela check --strict "examples/$site"
+          done
