@@ -12,6 +12,10 @@ test('live forms preserve repeated text fields and multipart files', async () =>
     }
   };
   globalThis.MutationObserver = class { observe() {} };
+  globalThis.HTMLFormElement = class {
+    get action() { return 'https://example.test/save'; }
+    get enctype() { return this.encoding; }
+  };
   globalThis.FormData = class extends FormData {
     constructor(form) {
       super();
@@ -27,7 +31,7 @@ test('live forms preserve repeated text fields and multipart files', async () =>
   await import('./live.js');
   const form = {
     matches: () => true,
-    action: 'https://example.test/',
+    action: {name: 'action'},
     dataset: {},
     dispatchEvent(event) { assert.equal(event.type, 'alela:saved'); },
     querySelector: () => null
@@ -37,8 +41,9 @@ test('live forms preserve repeated text fields and multipart files', async () =>
     ['multipart/form-data', false, 'multipart/form-data'],
     ['application/x-www-form-urlencoded', true, 'multipart/form-data']
   ]) {
-    Object.assign(form, {enctype, upload});
+    Object.assign(form, {encoding: enctype, upload});
     await submit({target: form, preventDefault() {}});
+    assert.equal(request.url, 'https://example.test/save');
     assert.equal(request.headers.get('Content-Type').split(';')[0], media);
     const data = await request.formData();
     assert.deepEqual(data.getAll('tag'), ['A & B', 'C']);

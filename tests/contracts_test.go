@@ -90,6 +90,11 @@ func TestLiveForm(t *testing.T) {
 	if _, e := exec.LookPath("node"); e != nil {
 		t.Skip("requires Node 22+ for the client runtime")
 	}
+	t.Run("browser-encoding", func(t *testing.T) {
+		if out, err := command(t.Context(), ".", "node", "--test", "../pkg/client/live.test.mjs"); err != nil {
+			t.Fatalf("client form cases: %v\n%s", err, out)
+		}
+	})
 	token := security.RotateCSRF(httptest.NewRecorder())
 	out, err := command(t.Context(), ".", "node", "testdata/live-form/submit.mjs", token)
 	if err != nil {
