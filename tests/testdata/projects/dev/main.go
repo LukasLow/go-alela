@@ -12,6 +12,9 @@ import (
 func main() {
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt, syscall.SIGTERM)
+	if os.Getenv("ALELA_MANAGED_STDIN") == "1" {
+		go func() { var b [1]byte; _, _ = os.Stdin.Read(b[:]); interrupt <- os.Interrupt }()
+	}
 	if err := os.WriteFile("ready-"+version, []byte(fmt.Sprint(os.Getpid())), 0600); err != nil {
 		panic(err)
 	}

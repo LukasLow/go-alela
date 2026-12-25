@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"os/exec"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -13,9 +12,6 @@ import (
 // This launches only the CLI and a signal probe. The probe never listens
 // on a socket. A known watched change separates a missed edit from a slow build.
 func devProbe(t *testing.T, p Project) {
-	if runtime.GOOS == "windows" {
-		t.Skip("probe uses POSIX interrupts")
-	}
 	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, p.cli, "dev")

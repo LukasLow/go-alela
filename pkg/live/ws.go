@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LukasLow/go-alela/pkg/internal/shutdown"
 	"github.com/LukasLow/go-alela/pkg/security"
 )
 
@@ -65,12 +66,18 @@ func Upgrade(w http.ResponseWriter, r *http.Request) (*Conn, error) {
 		return rejectWebSocket(w, http.StatusForbidden)
 	}
 
+	stopping, finish := shutdown.Register(r.Context())
+	ready := false
+	defer func() {
+		if !ready {
+			finish()
+		}
+	}()
 	netConn, buffers, err := http.NewResponseController(w).Hijack()
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return nil, fmt.Errorf("live: hijack WebSocket connection: %w", err)
 	}
-	ready := false
 	defer func() {
 		if !ready {
 			netConn.Close()
@@ -105,7 +112,19 @@ func Upgrade(w http.ResponseWriter, r *http.Request) (*Conn, error) {
 		return nil, err
 	}
 	ready = true
-	return newWSConn(netConn, buffers.Reader), nil
+	conn := newWSConn(netConn, buffers.Reader)
+	if stopping != nil {
+		go func() {
+			defer finish()
+			select {
+			case <-conn.done:
+			case <-stopping:
+				conn.Close()
+				<-conn.done
+			}
+		}()
+	}
+	return conn, nil
 }
 
 func rejectWebSocket(w http.ResponseWriter, status int) (*Conn, error) {

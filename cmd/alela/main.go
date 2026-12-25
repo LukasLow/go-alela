@@ -6,12 +6,15 @@ import (
 	"crypto/sha256"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/LukasLow/go-alela/pkg/audit"
@@ -33,7 +36,7 @@ const usage = `Alela Go · web compiler
 `
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil && ctx.Err() == nil {
 		fmt.Fprintln(os.Stderr, "alela:", err)
@@ -254,11 +257,20 @@ func fingerprint(root string) (string, error) {
 }
 
 func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewCache) error {
+	var control io.WriteCloser
 	start := func(path string) (*exec.Cmd, chan error, error) {
 		cmd := exec.Command(path, "-addr", addr)
 		cmd.Dir = root
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
+		if runtime.GOOS == "windows" {
+			var err error
+			control, err = cmd.StdinPipe()
+			if err != nil {
+				return nil, nil, err
+			}
+			cmd.Env = append(cmd.Environ(), "ALELA_MANAGED_STDIN=1")
+		}
 		if err := cmd.Start(); err != nil {
 			return nil, nil, err
 		}
@@ -275,7 +287,7 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 		case err := <-done:
 			return err
 		case <-ctx.Done():
-			drain(cmd, done)
+			drain(cmd, done, control)
 			return ctx.Err()
 		}
 	}
@@ -287,7 +299,7 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 		case err := <-done:
 			return err
 		case <-ctx.Done():
-			drain(cmd, done)
+			drain(cmd, done, control)
 			return ctx.Err()
 		case <-ticker.C:
 			next, err := fingerprint(root)
@@ -303,7 +315,7 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 				fmt.Fprintln(os.Stderr, err)
 				continue
 			}
-			drain(cmd, done)
+			drain(cmd, done, control)
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -315,8 +327,14 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 		}
 	}
 }
-func drain(cmd *exec.Cmd, done <-chan error) {
-	if err := cmd.Process.Signal(os.Interrupt); err == nil {
+func drain(cmd *exec.Cmd, done <-chan error, control io.WriteCloser) {
+	var err error
+	if control != nil {
+		err = control.Close()
+	} else {
+		err = cmd.Process.Signal(os.Interrupt)
+	}
+	if err == nil {
 		timer := time.NewTimer(6 * time.Second)
 		defer timer.Stop()
 		select {

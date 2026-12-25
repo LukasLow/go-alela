@@ -11,8 +11,10 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
+	"github.com/LukasLow/go-alela/pkg/internal/shutdown"
 	"github.com/LukasLow/go-alela/pkg/security"
 )
 
@@ -68,8 +70,20 @@ func Run(opts Options) error {
 		return err
 	}
 	log.Printf("%s · http://%s", opts.Name, listener.Addr())
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// The Windows CLI closes this dedicated pipe to request a graceful restart.
+	if os.Getenv("ALELA_MANAGED_STDIN") == "1" {
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		go func() { var b [1]byte; _, _ = os.Stdin.Read(b[:]); cancel() }()
+		return serve(ctx, listener, h)
+	}
+	return serve(ctx, listener, h)
+}
+
+func serve(ctx context.Context, listener net.Listener, h http.Handler) error {
+	ctx, waitSockets := shutdown.Track(ctx)
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 90 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
 	exit := make(chan error, 1)
 	go func() { exit <- srv.Serve(listener) }()
@@ -82,9 +96,9 @@ func Run(opts Options) error {
 	case <-ctx.Done():
 		drain, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		if err = srv.Shutdown(drain); err != nil {
+		if err := srv.Shutdown(drain); err != nil {
 			return fmt.Errorf("shutdown: %w", err)
 		}
-		return nil
+		return waitSockets(drain)
 	}
 }
