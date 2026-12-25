@@ -59,6 +59,8 @@ func (s *pulsStore) events(w http.ResponseWriter, r *http.Request) {
 			sent = snapshot.Revision
 		}
 		select {
+		case <-live.ServerStopping(r.Context()):
+			return
 		case <-r.Context().Done():
 			return
 		case <-session.done:
@@ -108,6 +110,8 @@ func (s *pulsStore) websocket(w http.ResponseWriter, r *http.Request) {
 			sent, repeat = snapshot.Revision, false
 		}
 		select {
+		case <-live.ServerStopping(r.Context()):
+			return
 		case <-r.Context().Done():
 			return
 		case <-session.done:

@@ -125,3 +125,37 @@ func checkShutdown(t *testing.T, pipe bool) {
 		t.Fatal(err)
 	}
 }
+
+func TestShutdownFinishesActivePost(t *testing.T) {
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	done := make(chan error, 1)
+	go func() {
+		done <- serve(ctx, listener, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			stop()
+			select {
+			case <-r.Context().Done():
+				http.Error(w, "request canceled", 503)
+			case <-time.After(100 * time.Millisecond):
+				w.WriteHeader(204)
+			}
+		}))
+	}()
+	client := http.Client{Timeout: 8 * time.Second}
+	response, err := client.Post("http://"+listener.Addr().String()+"/", "text/plain", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != 204 {
+		t.Fatalf("in-flight POST returned %s during drain", response.Status)
+	}
+}

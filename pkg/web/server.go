@@ -83,8 +83,12 @@ func Run(opts Options) error {
 }
 
 func serve(ctx context.Context, listener net.Listener, h http.Handler) error {
-	ctx, waitSockets := shutdown.Track(ctx)
-	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 90 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	tracked, waitSockets := shutdown.Track(ctx)
+	// Give ordinary requests the shutdown window. Long-lived streams
+	// observe the server signal separately through the tracked context.
+	requests, cancelRequests := context.WithCancel(context.WithoutCancel(tracked))
+	defer cancelRequests()
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: 90 * time.Second, BaseContext: func(net.Listener) context.Context { return requests }}
 	exit := make(chan error, 1)
 	go func() { exit <- srv.Serve(listener) }()
 	select {
@@ -97,6 +101,7 @@ func serve(ctx context.Context, listener net.Listener, h http.Handler) error {
 		drain, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(drain); err != nil {
+			_ = srv.Close()
 			return fmt.Errorf("shutdown: %w", err)
 		}
 		return waitSockets(drain)

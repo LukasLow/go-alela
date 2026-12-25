@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/LukasLow/go-alela/pkg/internal/shutdown"
 )
 
 // Store coalesces updates for slow readers without blocking writers.
@@ -85,10 +87,18 @@ func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// ServerStopping closes when web.Run begins shutdown. Custom SSE handlers
+// should select on both this channel and the request context. The channel
+// is nil when an application supplies its own server.
+func ServerStopping(ctx context.Context) <-chan struct{} { return shutdown.Stopping(ctx) }
+
 func wait(ctx context.Context, changed <-chan struct{}) error {
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
+	case <-ServerStopping(ctx):
+		return context.Canceled
 	case <-changed:
 	case <-time.After(20 * time.Second):
 	}

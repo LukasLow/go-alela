@@ -39,3 +39,13 @@ func Register(ctx context.Context) (<-chan struct{}, func()) {
 	group.active.Add(1)
 	return group.stopping, group.active.Done
 }
+
+// Stopping closes when the managed server starts draining. A custom mount
+// without a managed lifetime gets a nil channel.
+func Stopping(ctx context.Context) <-chan struct{} {
+	group, _ := ctx.Value(key{}).(*sockets)
+	if group == nil {
+		return nil
+	}
+	return group.stopping
+}
