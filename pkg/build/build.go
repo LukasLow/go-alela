@@ -118,7 +118,7 @@ func writeRuntime(runtimeDir string) error {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+		if d.IsDir() || (path != "LICENSE" && !strings.HasSuffix(path, ".go")) || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
 		data, err := bundle.Files.ReadFile(path)

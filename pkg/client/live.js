@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0 — https://mozilla.org/MPL/2.0/
 (() => {
   // Trusted component scripts register actions explicitly. No expression evaluation.
   if (window.alela) return;

@@ -3,6 +3,7 @@ package build
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -26,5 +27,19 @@ func TestAppModule(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil || string(b) != mod {
 		t.Fatal("application go.mod was modified", err)
+	}
+}
+
+func TestBundledRuntimeLicense(t *testing.T) {
+	dir := t.TempDir()
+	if err := WriteRuntimeModule(dir); err != nil {
+		t.Fatal(err)
+	}
+	notice, err := os.ReadFile(filepath.Join(dir, "pkg", "LICENSE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(notice), "https://mozilla.org/MPL/2.0/") {
+		t.Fatal("missing MPL notice on copied sources")
 	}
 }

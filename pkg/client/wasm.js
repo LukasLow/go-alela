@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0 — https://mozilla.org/MPL/2.0/
 (() => {
   const modules = new Map();
   async function boot() {

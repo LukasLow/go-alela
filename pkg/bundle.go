@@ -3,5 +3,5 @@ package bundle
 
 import "embed"
 
-//go:embed web/server.go internal/shutdown/*.go completeness/*.go security/*.go routes/*.go live/*.go session/*.go client/*.js
+//go:embed LICENSE web/server.go internal/shutdown/*.go completeness/*.go security/*.go routes/*.go live/*.go session/*.go client/*.js
 var Files embed.FS
