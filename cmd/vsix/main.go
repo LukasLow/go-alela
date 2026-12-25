@@ -26,6 +26,10 @@ func pack() error {
 	if err = json.Unmarshal(raw, &meta); err != nil {
 		return err
 	}
+	license, err := os.ReadFile("LICENSE")
+	if err != nil {
+		return err
+	}
 	f, err := os.Create("alela-go.vsix")
 	if err != nil {
 		return err
@@ -43,13 +47,16 @@ func pack() error {
 	manifest := fmt.Sprintf(`<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
 <Metadata><Identity Language="en-US" Id="%s" Version="%s" Publisher="%s"/><DisplayName>%s</DisplayName><Description xml:space="preserve">%s</Description>
-<Categories>Programming Languages,Snippets</Categories><Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.75.0"/></Properties></Metadata>
+<License>extension/LICENSE.txt</License><Categories>Programming Languages,Snippets</Categories><Properties><Property Id="Microsoft.VisualStudio.Code.Engine" Value="^1.75.0"/></Properties></Metadata>
 <Installation><InstallationTarget Id="Microsoft.VisualStudio.Code"/></Installation>
-<Dependencies/><Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets></PackageManifest>`, meta.Name, meta.Version, meta.Publisher, meta.DisplayName, meta.Description)
+<Dependencies/><Assets><Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/LICENSE.txt" Addressable="true"/><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets></PackageManifest>`, meta.Name, meta.Version, meta.Publisher, meta.DisplayName, meta.Description)
 	if err = put("extension.vsixmanifest", []byte(manifest)); err != nil {
 		return err
 	}
-	if err = put("[Content_Types].xml", []byte(`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="json" ContentType="application/json"/><Default Extension="vsixmanifest" ContentType="text/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="svg" ContentType="image/svg+xml"/><Default Extension="md" ContentType="text/markdown"/></Types>`)); err != nil {
+	if err = put("[Content_Types].xml", []byte(`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="txt" ContentType="text/plain"/><Default Extension="json" ContentType="application/json"/><Default Extension="vsixmanifest" ContentType="text/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="svg" ContentType="image/svg+xml"/><Default Extension="md" ContentType="text/markdown"/></Types>`)); err != nil {
+		return err
+	}
+	if err = put("extension/LICENSE.txt", license); err != nil {
 		return err
 	}
 	if err = fs.WalkDir(source, ".", func(name string, d fs.DirEntry, err error) error {
