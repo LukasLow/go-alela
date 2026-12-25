@@ -1,10 +1,10 @@
-# Alela Go 1.0.0-rc.1
+# Alela Go changelog
 
-Local candidate from main at ee6390c, 25 December 2026. This is a validation
-build. Native Windows verification is outstanding. No remote release or
-migration of existing applications is implied.
+## 0.0.1
 
-## Changes to exercise
+Initial development release based on the stabilization work through b73c5f5. Native Windows verification is outstanding.
+
+### Changes
 
 - Overlapping project publishers now fail early, including while external
   modules build or the CLI compiles an already checked bundle.
@@ -19,7 +19,7 @@ migration of existing applications is implied.
 - See [upgrade and deployment](cmd/alela/docs/release.md), the [test map](tests/README.md)
   and [load checks](benchmarks/results/stability/README.md).
 
-## Local evidence
+### Local evidence
 
 Go 1.27.4 on macOS ARM64. The release gate used `go vet ./...` and
 `GOFLAGS="-count=1 -p=2" make test`, including race checks, tagged SaaS
@@ -42,9 +42,9 @@ The short local load tests cover memory-backed sessions and file-backed
 storage. External databases, distributed state and prolonged production load
 remain outside that evidence.
 
-## Version and rollback
+### Version and rollback
 
-Use the candidate identifier and exact source commit together when reporting
+Use the version and exact source commit together when reporting
 a failure. Keep CLI, runtime, application configuration and generated output
 at matching revisions. A stable 1.0 release requires a separate decision
 after platform checks. Preserve the previous deployment for rollback.

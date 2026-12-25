@@ -222,3 +222,11 @@ configuration, secure cookies, authentication, rate limiting and appropriate
 storage. Review the [port status](.spec/02-port-status.md) before migration.
 
 See [external WASM projects](.spec/05-external-wasm.md) for per-module Makefiles, Rust bindings and a Go SHA-256 example.
+
+## License
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+See [LICENSE](LICENSE) for the full text and [CHANGELOG.md](CHANGELOG.md) for release notes.
