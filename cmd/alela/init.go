@@ -13,7 +13,7 @@ import (
 	"github.com/LukasLow/go-alela/pkg/build"
 )
 
-func initProject(ctx context.Context, root string) error {
+func initProject(ctx context.Context, root string, multiHost bool) error {
 	entries, err := os.ReadDir(root)
 	if err != nil && !os.IsNotExist(err) {
 		return err
@@ -76,6 +76,9 @@ func Show(w http.ResponseWriter, r *http.Request) {
 }
 `,
 		".gitignore": "/.alela/\n",
+	}
+	if multiHost {
+		addStarterSites(files, module, name)
 	}
 	for path, data := range files {
 		file := filepath.Join(root, path)

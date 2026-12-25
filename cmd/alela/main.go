@@ -24,7 +24,7 @@ import (
 
 const usage = `Alela Go · web compiler
   alela docs [TOPIC]
-  alela init [DIR]
+  alela init [--multi-host] [DIR]
   alela bundle [DIR]
   alela new NAME
   alela routes [DIR]
@@ -55,6 +55,10 @@ func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet(op, flag.ContinueOnError)
 	addr := flags.String("addr", "127.0.0.1:8080", "listen address")
 	output := flags.String("o", "", "output path")
+	var multiHost bool
+	if op == "init" {
+		flags.BoolVar(&multiHost, "multi-host", false, "create www, app and api sites for localhost")
+	}
 	var strict bool
 	var secretEnv []string
 	if op == "check" {
@@ -100,7 +104,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	switch op {
 	case "init":
-		return initProject(ctx, root)
+		return initProject(ctx, root, multiHost)
 	case "bundle":
 		return build.Bundle(ctx, root)
 	case "routes", "generate":
