@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -132,16 +133,9 @@ func run(ctx context.Context, args []string) error {
 		fmt.Println(*output)
 		return nil
 	case "check", "run", "dev":
-		if strict {
-			opts := audit.Options{SecretEnv: secretEnv}
-			if project {
-				err = build.WithProjectInputs(ctx, root, func(dir, _ string, ids []string) error {
-					return reportAudit(audit.CheckProjectInputs(ctx, dir, root, ids, opts))
-				})
-			} else {
-				err = reportAudit(audit.Check(ctx, root, opts))
-			}
-			if err != nil {
+		opts := audit.Options{SecretEnv: secretEnv}
+		if strict && !project {
+			if err := reportAudit(audit.Check(ctx, root, opts)); err != nil {
 				return err
 			}
 		}
@@ -163,10 +157,14 @@ func run(ctx context.Context, args []string) error {
 			}
 		}
 		if strict && project {
-			if err = requireMain(ctx, root); err != nil {
-				return err
-			}
-			err = build.WithCheckedBundle(ctx, root, func() error { return compileProject(ctx, root, bin) })
+			err = build.CheckProject(ctx, root, func() error {
+				if err := build.WithProjectInputs(ctx, root, func(dir, _ string, ids []string) error {
+					return reportAudit(audit.CheckProjectInputs(ctx, dir, root, ids, opts))
+				}); err != nil {
+					return err
+				}
+				return requireMain(ctx, root)
+			}, func() error { return compileProject(ctx, root, bin) })
 		} else {
 			err = projectBuild(ctx, root, bin, cache)
 		}
@@ -274,6 +272,8 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 				return nil, nil, err
 			}
 			cmd.Env = append(cmd.Environ(), "ALELA_MANAGED_STDIN=1")
+		} else {
+			cmd.Env = append(cmd.Environ(), "ALELA_MANAGED_STDIN=0")
 		}
 		if err := cmd.Start(); err != nil {
 			return nil, nil, err
@@ -314,8 +314,12 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 			if next == last {
 				continue
 			}
-			last = next
-			if err = projectBuild(ctx, root, candidate, cache); err != nil {
+			err = projectBuild(ctx, root, candidate, cache)
+			// Keep the edit pending while another process owns the project.
+			if !errors.Is(err, build.ErrBundleInProgress) {
+				last = next
+			}
+			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				continue
 			}

@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 
 	"github.com/LukasLow/go-alela/pkg/build"
@@ -26,9 +25,8 @@ func initProject(ctx context.Context, root string, multiHost bool) error {
 		return fmt.Errorf("choose a simple project directory name")
 	}
 	exe, _ := os.Executable()
-	_, src, _, _ := runtime.Caller(0)
 	framework := ""
-	for _, dir := range []string{os.Getenv("ALELA_SOURCE"), filepath.Dir(filepath.Dir(exe)), filepath.Join(filepath.Dir(src), "../.."), "."} {
+	for _, dir := range []string{os.Getenv("ALELA_SOURCE"), filepath.Dir(filepath.Dir(exe)), "."} {
 		if dir == "" {
 			continue
 		}
@@ -75,7 +73,7 @@ func Show(w http.ResponseWriter, r *http.Request) {
  w.Write([]byte("{\"status\":\"ok\"}\n"))
 }
 `,
-		".gitignore": "/.alela/\n",
+		".gitignore": "/.alela/\n/.alela-bundle.lock/\n",
 	}
 	if multiHost {
 		addStarterSites(files, module, name)

@@ -19,7 +19,7 @@ func lockProject(root string) (func(), error) {
 	if err = syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		dir.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
-			return nil, fmt.Errorf("bundle in progress in %s", root)
+			return nil, fmt.Errorf("%w in %s", ErrBundleInProgress, root)
 		}
 		return nil, fmt.Errorf("lock project %s: %w", root, err)
 	}

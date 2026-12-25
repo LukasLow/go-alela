@@ -5,3 +5,4 @@
 *.vsix
 
 /.worktrees/
+**/.alela-bundle.lock/

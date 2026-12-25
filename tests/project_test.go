@@ -321,9 +321,18 @@ strings := strings.ToUpper("/test")
 		p.OK(t, "build")
 	})
 	run("relocated-init", "", func(t *testing.T, p Project) {
+		// An ordinary go install can retain runtime.Caller source paths.
+		// They must never turn into a dependency on the build machine.
+		p.cli = filepath.Join(t.TempDir(), "untrimmed.exe")
+		if log, err := command(t.Context(), s.root, "go", "build", "-o", p.cli, "./cmd/alela"); err != nil {
+			t.Fatalf("compile CLI: %v %s", err, log)
+		}
 		out, e := p.CLI(t, "init", "relocated")
 		if e != nil {
 			t.Fatalf("standalone CLI could not initialize outside the checkout: %s", out)
+		}
+		if !strings.Contains(p.Read(t, "relocated/go.mod"), "./alela/runtime") || !strings.Contains(p.Read(t, "relocated/alela/runtime/pkg/LICENSE"), "MPL-2.0") {
+			t.Fatal("missing standalone runtime or license")
 		}
 		moved := filepath.Join(t.TempDir(), "moved")
 		must(t, os.Rename(p.Path("relocated"), moved))

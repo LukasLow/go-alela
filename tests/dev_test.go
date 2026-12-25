@@ -7,12 +7,14 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/LukasLow/go-alela/pkg/build"
 )
 
 // This launches only the CLI and a signal probe. The probe never listens
 // on a socket. A known watched change separates a missed edit from a slow build.
 func devProbe(t *testing.T, p Project) {
-	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 65*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, p.cli, "dev")
 	cmd.Dir = p.Dir
@@ -56,7 +58,7 @@ func devProbe(t *testing.T, p Project) {
 		t.Fatalf("startup: %s", p.Read(t, "dev.log"))
 	}
 	p.Write(t, "helper.go", strings.Replace(p.Read(t, "helper.go"), "one", "second", 1))
-	if !wait("ready-second", 3*time.Second) {
+	if !wait("ready-second", 15*time.Second) {
 		// Change a different input and version to identify the fallback rebuild.
 		p.Write(t, "helper.go", "package main\nconst version = \"fallback\"\n")
 		p.Write(t, "main.go", p.Read(t, "main.go")+"\n")
@@ -72,6 +74,23 @@ func devProbe(t *testing.T, p Project) {
 	t.Run("graceful-drain", func(t *testing.T) {
 		if _, err := os.Stat(p.Path("drained-one")); err != nil {
 			t.Errorf("replacement started without draining the previous process: %v", err)
+		}
+	})
+
+	t.Run("edit-during-bundle", func(t *testing.T) {
+		must(t, build.WithCheckedBundle(t.Context(), p.Dir, func() error {
+			p.Write(t, "helper.go", "package main\nconst version = \"retried\"\n")
+			limit := time.Now().Add(8 * time.Second)
+			for !strings.Contains(p.Read(t, "dev.log"), "bundle in progress") {
+				if time.Now().After(limit) {
+					t.Fatalf("dev did not encounter held lock: %s", p.Read(t, "dev.log"))
+				}
+				time.Sleep(40 * time.Millisecond)
+			}
+			return nil
+		}))
+		if !wait("ready-retried", 15*time.Second) {
+			t.Fatalf("edit was lost after lock release: %s", p.Read(t, "dev.log"))
 		}
 	})
 }

@@ -14,7 +14,7 @@ func lockProject(root string) (func(), error) {
 	path := filepath.Join(root, ".alela-bundle.lock")
 	if err := os.Mkdir(path, 0700); err != nil {
 		if os.IsExist(err) {
-			return nil, fmt.Errorf("bundle in progress in %s (check %s after an interrupted build)", root, path)
+			return nil, fmt.Errorf("%w in %s (check %s after an interrupted build)", ErrBundleInProgress, root, path)
 		}
 		return nil, err
 	}
