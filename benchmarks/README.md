@@ -2,6 +2,8 @@
 
 [Isolated transport controls](transport/README.md) compare minimal HTTP handlers and fixed Go and Rust replies separately.
 
+[Application stability checks](results/stability/README.md) cover Puls sessions, SSE, a CPU profile and Werkraum persistence.
+
 ## Four-core comparison
 
 Use the [four-core runner and results](results/multicore/README.md) for new comparisons. Run `python3 -B benchmarks/multicore.py` for the standard Go process, followed by separate runs with `--workers` and `--soak`.

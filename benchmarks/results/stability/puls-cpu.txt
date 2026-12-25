@@ -1,0 +1,23 @@
+File: puls-rc.test
+Type: cpu
+Time: 2026-12-25 06:49:30 CET
+Duration: 60.15s, Total samples = 98.49s (163.73%)
+Showing nodes accounting for 89.76s, 91.14% of 98.49s total
+Dropped 661 nodes (cum <= 0.49s)
+Showing top 15 nodes out of 116
+      flat  flat%   sum%        cum   cum%
+    78.02s 79.22% 79.22%     78.02s 79.22%  syscall.rawsyscalln
+     3.35s  3.40% 82.62%      3.35s  3.40%  runtime.kevent
+     1.61s  1.63% 84.25%      1.61s  1.63%  runtime.pthread_kill
+     1.49s  1.51% 85.77%      1.49s  1.51%  runtime.usleep
+     1.38s  1.40% 87.17%      1.38s  1.40%  runtime.madvise
+     1.06s  1.08% 88.24%      1.06s  1.08%  runtime.pthread_cond_signal
+     0.78s  0.79% 89.03%      0.78s  0.79%  runtime.pthread_cond_wait
+     0.59s   0.6% 89.63%      0.59s   0.6%  runtime.pthread_cond_timedwait_relative_np
+     0.37s  0.38% 90.01%      0.50s  0.51%  runtime.tryDeferToSpanScan
+     0.27s  0.27% 90.28%      0.51s  0.52%  runtime.scanObjectsSmall
+     0.23s  0.23% 90.52%      0.71s  0.72%  runtime.scanObject
+     0.19s  0.19% 90.71%      0.88s  0.89%  encoding/json/jsontext.(*decoderState).ReadValue
+     0.16s  0.16% 90.87%      0.79s   0.8%  encoding/json/jsontext.(*decoderState).consumeValue
+     0.15s  0.15% 91.02%      0.95s  0.96%  encoding/json/v2.makeStructArshaler.func2
+     0.11s  0.11% 91.14%      0.52s  0.53%  runtime.(*sweepLocked).sweep

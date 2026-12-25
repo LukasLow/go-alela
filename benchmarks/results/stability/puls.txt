@@ -1,0 +1,10 @@
+=== RUN   TestPulsSoak
+    soak_test.go:130: reads=65131 writes=20 events=19 heap_bytes=3907320 goroutines=66
+    soak_test.go:130: reads=240819 writes=40 events=40 heap_bytes=3406032 goroutines=67
+    soak_test.go:130: reads=391466 writes=60 events=60 heap_bytes=4201336 goroutines=67
+    soak_test.go:130: reads=539519 writes=80 events=81 heap_bytes=3560640 goroutines=67
+    soak_test.go:130: reads=593009 writes=100 events=102 heap_bytes=2954792 goroutines=67
+    soak_test.go:159: reads=731708 writes=119 live updates=122
+--- PASS: TestPulsSoak (60.01s)
+PASS
+ok  	github.com/LukasLow/go-alela/examples/saas/server	60.412s
