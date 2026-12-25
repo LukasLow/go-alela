@@ -1,0 +1,3 @@
+runtime,round,case,clients,seconds,requests,errors,rps,p50us,p95us,p99us,client_cores,server_cores,anon_mib,peak_mib,oom_kills
+go,1,mixed,512,60.004,6352390,0,105865.5,3079,16378,25112,2.29,2.58,30.7,41.2,0
+bun,1,mixed,512,60.003,9713685,0,161885.6,2505,7670,15045,3.41,3.35,31.3,104.0,0

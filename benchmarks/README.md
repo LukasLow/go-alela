@@ -1,6 +1,12 @@
 # Alela vs Svelte on Bun
 
-## Paired HTTP cases
+[Isolated transport controls](transport/README.md) compare minimal HTTP handlers and fixed Go and Rust replies separately.
+
+## Four-core comparison
+
+Use the [four-core runner and results](results/multicore/README.md) for new comparisons. Run `python3 -B benchmarks/multicore.py` for the standard Go process, followed by separate runs with `--workers` and `--soak`.
+
+## Historical single-core paired HTTP cases
 
 [Three-way comparison against f5ea597](results/http-f5ea597/README.md) · [HTTP optimization rounds](results/http-rounds/README.md) · [Initial paired measurements](results/paired.md)
 
