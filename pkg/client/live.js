@@ -161,10 +161,13 @@
     form.dataset.busy = 'true';
     try {
       const data = new FormData(form, e.submitter);
-      const enctype = e.submitter?.hasAttribute('formenctype') ? e.submitter.formEnctype : form.enctype;
+      // Named controls such as <button name="action"> shadow form properties.
+      const native = key => Reflect.get(HTMLFormElement.prototype, key, form);
+      const action = e.submitter?.hasAttribute('formaction') ? e.submitter.formAction : native('action');
+      const enctype = e.submitter?.hasAttribute('formenctype') ? e.submitter.formEnctype : native('enctype');
       const multipart = enctype === 'multipart/form-data' || Array.from(data.values()).some(value => typeof value !== 'string');
       const body = multipart ? data : new URLSearchParams(data);
-      const response = await fetch(form.action, {method:'POST', body, headers:{Accept:'application/json'}, mode:'same-origin'});
+      const response = await fetch(action, {method:'POST', body, headers:{Accept:'application/json'}, mode:'same-origin'});
       if (!response.ok) throw new Error(await response.text());
       form.dispatchEvent(new Event('alela:saved', {bubbles:true}));
     } catch (error) {

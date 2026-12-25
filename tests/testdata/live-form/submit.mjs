@@ -7,6 +7,10 @@ globalThis.document = {
   addEventListener(name, fn) { if (name === 'submit') listeners.push(fn); }
 };
 globalThis.MutationObserver = class { observe() {} };
+globalThis.HTMLFormElement = class {
+  get action() { return 'https://example.test/'; }
+  get enctype() { return 'application/x-www-form-urlencoded'; }
+};
 globalThis.FormData = class extends FormData {
   constructor() {
     super();
@@ -25,7 +29,7 @@ globalThis.fetch = async (url, options) => {
 await import('../../../pkg/client/live.js');
 const form = {
   matches: selector => selector === 'form[data-live-form]',
-  closest: () => null, action: 'https://example.test/', dataset: {},
+  closest: () => null, action: {name: 'action'}, dataset: {},
   dispatchEvent(event) { if (event.type === 'alela:error') throw event.detail; },
   querySelector: () => null
 };

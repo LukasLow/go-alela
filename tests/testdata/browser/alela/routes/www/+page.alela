@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lifecycle probe</title>
+<script defer src="/_alela/live.js"></script>
+<script defer src="/_alela/wasm.js"></script>
+<script defer src="/static/check.js"></script></head>
+<body data-boots=""><main>
+<section data-scope data-live="/events"><span data-slot="state"></span>
+<button c:on:click={count}>Count</button><output c:text={total}></output></section>
+<form data-live-form method="post" action="/save"><input name="name" value="élan & go"><button name="action" value="save">Save</button></form>
+<canvas data-wasm="probe" aria-label="Test"></canvas>
+<canvas data-wasm="probe" aria-label="Duplicate"></canvas>
+</main></body></html>
