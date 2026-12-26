@@ -40,8 +40,12 @@ func Page(w io.Writer, r *http.Request, props map[string]any) error
   Top-level `<go>` runs after binding props and before writing markup.
   Reserve `w`, `r`, `props`, and the `__alela` prefix. Go checks types when
   you build the generated package.
-- Use balanced markup. Capitalized tags call same-package renderers. A bare
-  component attribute passes true, an unquoted expression keeps its Go type,
+- Use balanced markup. Capitalized tags call unqualified Go renderer
+  identifiers. The web compiler supports explicitly generated renderer
+  packages via a local alias in a `<go>` block; the CLI does not discover
+  their raw `.alela` sources. See
+  [sharing renderer packages](../../cmd/alela/docs/components.md#sharing-renderer-packages).
+  A bare component attribute passes true, an unquoted expression keeps its Go type,
   and quoted values become strings. Inside Card, use `<slot/>` to invoke the
   optional `props["children"]` callback of type `func(io.Writer) error`.
 - Text and ordinary attribute expressions are HTML escaped. URL attributes
