@@ -1,0 +1,8 @@
+:root {
+  --ui-primary: #3156ce;
+  --ui-on-primary: #fff;
+  --ui-tint: #eaf0ff;
+  --ui-radius: .6rem;
+  --ui-surface: white;
+  --ui-line: #dce1ed;
+}

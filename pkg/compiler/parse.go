@@ -2,6 +2,8 @@ package compiler
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -109,7 +111,7 @@ func (p *compiler) body(end string, depth int) error {
 			p.literal("</" + name + ">")
 			return nil
 		case p.take("<"):
-			if err := p.element(depth); err != nil {
+			if err := p.element(depth, end); err != nil {
 				return err
 			}
 		case p.take("{"):
@@ -231,13 +233,30 @@ func (p *compiler) body(end string, depth int) error {
 	return nil
 }
 
-func (p *compiler) element(depth int) error {
+// IsComponentTag distinguishes renderer calls from markup, including custom
+// elements with dotted names. Qualified calls need a Go alias and export.
+func IsComponentTag(name string) bool {
+	initial, _ := utf8.DecodeRuneInString(name)
+	if unicode.IsUpper(initial) {
+		return true
+	}
+	alias, member, dotted := strings.Cut(name, ".")
+	first, _ := utf8.DecodeRuneInString(member)
+	return dotted && validName(alias) && unicode.IsUpper(first)
+}
+
+func (p *compiler) element(depth int, parent string) error {
 	name := p.name()
 	initial, _ := utf8.DecodeRuneInString(name)
 	if !unicode.IsLetter(initial) {
 		return p.fail("invalid tag name %q", name)
 	}
-	component := unicode.IsUpper(initial)
+	alias, member, qualified := strings.Cut(name, ".")
+	component := IsComponentTag(name)
+	// Aliases are file-scoped, including declarations after the call.
+	if qualified && !p.collecting && p.aliases[alias] != "" && !component {
+		return p.fail("expected an exported component name in %q", name)
+	}
 	tag := strings.ToLower(name)
 	raw := false
 	switch tag {
@@ -245,6 +264,34 @@ func (p *compiler) element(depth int) error {
 		raw = true
 	}
 	p.space()
+	// SVG use elements with attributes or nested inside svg remain markup.
+	// Folder components with client.js have one extra generated scope.
+	if name == "use" && (depth == 0 || depth == 1 && parent == "/alela-scope") && p.take(">") {
+		block, err := p.until("</use>")
+		if err != nil {
+			return err
+		}
+		if p.collecting {
+			if p.aliases == nil {
+				p.aliases = map[string]string{}
+			}
+			for _, line := range strings.Split(block, "\n") {
+				fields := strings.Fields(line)
+				if len(fields) == 0 {
+					continue
+				}
+				if len(fields) != 2 || !validName(fields[0]) || p.aliases[fields[0]] != "" {
+					return p.fail("invalid or duplicate library alias in <use>")
+				}
+				path, err := strconv.Unquote(fields[1])
+				if err != nil || path == "" {
+					return p.fail("expected quoted module path in <use>")
+				}
+				p.aliases[fields[0]] = path
+			}
+		}
+		return nil
+	}
 	if (name == "go" || name == "props") && p.take(">") {
 		if depth != 0 {
 			return p.fail("<%s> must be top-level", name)
@@ -259,10 +306,31 @@ func (p *compiler) element(depth int) error {
 		return p.propsBlock(s)
 	}
 	if component {
-		if !validName(name) {
+		renderer := name
+		module := ""
+		if qualified {
+			if !validName(alias) || !validName(member) {
+				return p.fail("invalid component %q", name)
+			}
+			renderer = member
+			if !p.collecting {
+				module = p.aliases[alias]
+				if module == "" || p.resolve == nil {
+					return p.fail("unresolved component %q (declare a library in <use>)", name)
+				}
+			}
+		}
+		if !p.collecting && p.resolve != nil {
+			var err error
+			renderer, err = p.resolve(module, renderer)
+			if err != nil {
+				return p.fail("%v", err)
+			}
+		}
+		if !validName(renderer) {
 			return p.fail("invalid component %q", name)
 		}
-		p.emit("if __alelaErr := %s(w,r,map[string]any{", name)
+		p.emit("if __alelaErr := %s(w,r,map[string]any{", renderer)
 	} else if name != "slot" {
 		p.literal("<" + name)
 	}
@@ -383,6 +451,9 @@ func (p *compiler) rawText(tag string) (string, string, error) {
 }
 
 func (p *compiler) slot(name string) {
+	if p.description != nil && !slices.Contains(p.description.Slots, name) {
+		p.description.Slots = append(p.description.Slots, name)
+	}
 	p.emit(`if __alelaSlot, __alelaOK := props[%q].(func(%s.Writer)error); __alelaOK && __alelaSlot != nil {
  if __alelaErr := __alelaSlot(w); __alelaErr != nil {return __alelaErr}
  }`, name, p.use("io"))

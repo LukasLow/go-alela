@@ -1,0 +1,6 @@
+<props>tone string</props>
+<span class={tone}><slot/></span>
+<style>
+span { display: inline-flex; align-items: center; gap: .35em; padding: .3em .75em; border-radius: 2em; font: 600 .85rem system-ui; color: var(--ui-primary, #3156ce); background: var(--ui-tint, #eaf0ff) }
+span.success { color: #145438; background: #d3f7df }
+</style>

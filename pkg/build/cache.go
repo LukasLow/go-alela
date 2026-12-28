@@ -2,6 +2,7 @@ package build
 
 import (
 	"crypto/sha256"
+	"slices"
 
 	"github.com/LukasLow/go-alela/pkg/compiler"
 )
@@ -9,8 +10,11 @@ import (
 // ViewCache reuses compiler output across sequential development builds.
 // Keep a cache local to one project and one running compiler.
 type ViewCache struct {
-	entries map[viewKey]cachedView
-	size    int
+	// OnLibrary runs before a library is read for the first time in a build.
+	OnLibrary func(dir string) error
+	libraries map[string]bool
+	entries   map[viewKey]cachedView
+	size      int
 }
 
 type viewKey struct{ path, pkg, name string }
@@ -54,4 +58,27 @@ func (c *ViewCache) compile(path string, src []byte, pkg, name string, modules m
 	c.entries[key] = cachedView{hash, code, found}
 	c.size += len(code)
 	return code, nil
+}
+
+func (c *ViewCache) watchLibrary(dir string) error {
+	if c.libraries == nil {
+		c.libraries = map[string]bool{}
+	}
+	if !c.libraries[dir] && c.OnLibrary != nil {
+		if err := c.OnLibrary(dir); err != nil {
+			return err
+		}
+	}
+	c.libraries[dir] = true
+	return nil
+}
+
+// LibraryRoots includes dependencies discovered while bundling in dev mode.
+func (c *ViewCache) LibraryRoots() []string {
+	var dirs []string
+	for dir := range c.libraries {
+		dirs = append(dirs, dir)
+	}
+	slices.Sort(dirs)
+	return dirs
 }

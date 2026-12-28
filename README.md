@@ -42,6 +42,10 @@ Pair pages with file-based API handlers (`routes/api/posts/[slug]/+get.go`),
 live SSE/WebSocket updates or Go WebAssembly modules — all with zero external
 dependencies.
 
+Share [UI libraries](cmd/alela/docs/libraries.md) across repositories through
+Go modules. Try the [Alela UI](libraries/alela-ui) components with
+`go run ./cmd/alela playground libraries/alela-ui`.
+
 Run `alela docs` for the offline manual. See [contract tests](tests/README.md) and [performance cases](benchmarks/README.md).
 
 To add the agent entry point to an existing application, choose a new skill directory. The CLI writes Markdown to stdout and leaves the application untouched.

@@ -27,6 +27,15 @@ func WithProjectInputs(ctx context.Context, root string, visit func(dir, module 
 		if err := stageAuditInputs(ctx, root, tmp); err != nil {
 			return err
 		}
+		sites, err := routes.Scan(tmp)
+		if err != nil {
+			return err
+		}
+		for _, site := range sites {
+			if err := stageLibraries(ctx, root, site); err != nil {
+				return err
+			}
+		}
 		return visit(tmp, module, ids)
 	})
 }
@@ -187,6 +196,9 @@ func (cache *ViewCache) bundle(ctx context.Context, root string, checkOnly bool,
 	if err := ctx.Err(); err != nil {
 		return err
 	}
+	if cache != nil {
+		clear(cache.libraries)
+	}
 	if preflight != nil {
 		if err := preflight(); err != nil {
 			return err
@@ -208,7 +220,7 @@ func (cache *ViewCache) bundle(ctx context.Context, root string, checkOnly bool,
 		out := filepath.Join(tmp, "output")
 		for i, s := range sites {
 			id := ids[i]
-			g := generator{cache: cache, root: tmp, dir: filepath.Join(out, id), pkg: id, site: s, layouts: map[string]string{}, components: map[string]string{}}
+			g := generator{libs: newLibraries(ctx, root, s.Dir, cache), cache: cache, root: tmp, dir: filepath.Join(out, id), pkg: id, site: s, layouts: map[string]string{}, components: map[string]string{}}
 			if err := g.generate(); err != nil {
 				return err
 			}

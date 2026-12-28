@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/LukasLow/go-alela/pkg/compiler"
 	"github.com/LukasLow/go-alela/pkg/routes"
 )
 
@@ -379,7 +380,9 @@ func (c *checker) link(site routes.Site, file string, d document, base *url.URL,
 	}
 }
 
-func componentTag(name string) bool { return name != "" && name[0] >= 'A' && name[0] <= 'Z' }
+func componentTag(name string) bool {
+	return compiler.IsComponentTag(name)
+}
 
 func (c *checker) anchorLinks(site routes.Site, docs []pageSource) {
 	anchors := make(map[string]bool)

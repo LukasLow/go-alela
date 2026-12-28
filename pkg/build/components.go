@@ -52,14 +52,25 @@ func (g *generator) component(path string, folder bool) error {
 		return fmt.Errorf("duplicate component %s in %s and %s", name, old, path)
 	}
 	g.components[name] = path
+	source, err := componentSource(path, folder)
+	if err != nil {
+		return err
+	}
+	if folder {
+		path = filepath.Join(path, "view.html")
+	}
+	return g.renderSource(path, name, source)
+}
+
+func componentSource(path string, folder bool) ([]byte, error) {
 	if !folder {
-		return g.render(path, name)
+		return readRegularFile(path, false)
 	}
 
 	view := filepath.Join(path, "view.html")
 	source, err := readRegularFile(view, false)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var assembled bytes.Buffer
 	assembled.Write(source)
@@ -74,13 +85,13 @@ func (g *generator) component(path string, folder bool) error {
 		file := filepath.Join(path, section.file)
 		body, err := readRegularFile(file, true)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if len(body) == 0 {
 			continue
 		}
 		if bytes.Contains(bytes.ToLower(body), []byte("</"+section.tag)) {
-			return fmt.Errorf("component file %s cannot contain a closing %s tag", file, section.tag)
+			return nil, fmt.Errorf("component file %s cannot contain a closing %s tag", file, section.tag)
 		}
 		if section.tag == "script" {
 			sections := string(assembled.Bytes()[len(source):])
@@ -99,7 +110,7 @@ func (g *generator) component(path string, folder bool) error {
 			fmt.Fprintf(&assembled, "\n<%s>%s</%s>", section.tag, body, section.tag)
 		}
 	}
-	return g.renderSource(view, name, assembled.Bytes())
+	return assembled.Bytes(), nil
 }
 
 func readRegularFile(path string, optional bool) ([]byte, error) {
