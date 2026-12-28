@@ -13,7 +13,7 @@ import (
 	"github.com/LukasLow/go-alela/pkg/build"
 )
 
-func initLibrary(root, module string) error {
+func initLibrary(ctx context.Context, root, module string) error {
 	if entries, err := os.ReadDir(root); err != nil && !os.IsNotExist(err) {
 		return err
 	} else if len(entries) > 0 {
@@ -25,8 +25,17 @@ func initLibrary(root, module string) error {
 	if !build.ValidLibraryModule(module) {
 		return fmt.Errorf("invalid module path %q", module)
 	}
+	// Delegate Go module path and major version validation to the toolchain.
+	if err := os.MkdirAll(root, 0755); err != nil {
+		return err
+	}
+	if _, err := moduleCommand(ctx, root, "mod", "init", module); err != nil {
+		return err
+	}
+	if _, err := moduleCommand(ctx, root, "mod", "edit", "-go=1.27.4"); err != nil {
+		return err
+	}
 	files := map[string]string{
-		"go.mod":         "module " + module + "\n\ngo 1.27.4\n",
 		"library.go":     "// Package library anchors the Alela component sources for go mod tidy.\npackage library\n",
 		"alela.lib.json": `{"version":1,"exports":["Button"]}` + "\n",
 		"components/Button.alela": `<props>disabled bool</props>

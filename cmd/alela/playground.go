@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -68,21 +69,25 @@ func libraryGuide(ctx context.Context, root, op, addr string, out io.Writer) err
 		return err
 	}
 	page.WriteString("</main></body></html>")
-	temp, err := os.MkdirTemp("", "alela-playground-*")
+	app, err := os.MkdirTemp("", "alela-playground-*")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(temp)
-	app := filepath.Join(temp, "preview")
+	defer os.RemoveAll(app)
 	if err = initProject(ctx, app, false); err != nil {
 		return err
 	}
-	if _, err = moduleCommand(ctx, app, "mod", "edit", "-replace="+module+"="+root); err != nil {
+	if err = playgroundReplacements(ctx, app, root, module); err != nil {
 		return err
 	}
+	// Use a local version matching Go's major suffix without an @latest lookup.
+	suffix := `/(v[0-9]+)$`
+	if strings.HasPrefix(module, "gopkg.in/") {
+		suffix = `[.](v[0-9]+)(-unstable)?$`
+	}
 	version := "v0.0.0"
-	if major := regexp.MustCompile(`^v([2-9]|[1-9][0-9]+)$`).FindString(filepath.Base(module)); major != "" {
-		version = major + ".0.0"
+	if match := regexp.MustCompile(suffix).FindStringSubmatch(module); match != nil {
+		version = match[1] + ".0.0"
 	}
 	if err = changeLibrary(ctx, app, "add", module+"@"+version); err != nil {
 		return err
@@ -108,3 +113,38 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #34446d }
 .demo { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 2rem 1rem; background: #f5f6fa; border-radius: .6rem }
 main:has(#theme:checked) { --ui-primary: #006451; --ui-tint: #d3f7df; --ui-radius: 1.5rem }
 `
+
+// Go ignores replace directives from dependency modules. Mirror the
+// selected library's directives in the temporary app, keeping its runtime.
+func playgroundReplacements(ctx context.Context, app, root, module string) error {
+	data, err := moduleCommand(ctx, root, "mod", "edit", "-json")
+	if err != nil {
+		return err
+	}
+	var deps struct {
+		Replace []struct {
+			Old, New struct{ Path, Version string }
+		}
+	}
+	if err = json.Unmarshal([]byte(data), &deps); err != nil {
+		return err
+	}
+	args := []string{"mod", "edit", "-replace=" + module + "=" + root}
+	for _, rep := range deps.Replace {
+		if rep.Old.Path == module || rep.Old.Path == "github.com/LukasLow/go-alela" {
+			continue
+		}
+		old, target := rep.Old.Path, rep.New.Path
+		if rep.Old.Version != "" {
+			old += "@" + rep.Old.Version
+		}
+		if rep.New.Version != "" {
+			target += "@" + rep.New.Version
+		} else if !filepath.IsAbs(target) {
+			target = filepath.Join(root, target)
+		}
+		args = append(args, "-replace="+old+"="+target)
+	}
+	_, err = moduleCommand(ctx, app, args...)
+	return err
+}

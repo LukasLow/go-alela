@@ -27,11 +27,11 @@ func WithProjectInputs(ctx context.Context, root string, visit func(dir, module 
 		if err := stageAuditInputs(ctx, root, tmp); err != nil {
 			return err
 		}
-		for _, id := range ids {
-			site := tmp
-			if len(ids) > 1 {
-				site = filepath.Join(tmp, "sites", id)
-			}
+		sites, err := routes.Scan(tmp)
+		if err != nil {
+			return err
+		}
+		for _, site := range sites {
 			if err := stageLibraries(ctx, root, site); err != nil {
 				return err
 			}

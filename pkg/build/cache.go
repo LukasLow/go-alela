@@ -10,6 +10,8 @@ import (
 // ViewCache reuses compiler output across sequential development builds.
 // Keep a cache local to one project and one running compiler.
 type ViewCache struct {
+	// OnLibrary runs before a library is read for the first time in a build.
+	OnLibrary func(dir string) error
 	libraries map[string]bool
 	entries   map[viewKey]cachedView
 	size      int
@@ -58,11 +60,17 @@ func (c *ViewCache) compile(path string, src []byte, pkg, name string, modules m
 	return code, nil
 }
 
-func (c *ViewCache) watchLibrary(dir string) {
+func (c *ViewCache) watchLibrary(dir string) error {
 	if c.libraries == nil {
 		c.libraries = map[string]bool{}
 	}
+	if !c.libraries[dir] && c.OnLibrary != nil {
+		if err := c.OnLibrary(dir); err != nil {
+			return err
+		}
+	}
 	c.libraries[dir] = true
+	return nil
 }
 
 // LibraryRoots includes dependencies discovered while bundling in dev mode.

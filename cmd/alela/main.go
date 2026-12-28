@@ -127,7 +127,7 @@ func run(ctx context.Context, args []string) error {
 			return fmt.Errorf("use --module with --lib, and --multi-host separately")
 		}
 		if library {
-			return initLibrary(root, module)
+			return initLibrary(ctx, root, module)
 		}
 		return initProject(ctx, root, multiHost)
 	case "bundle":
@@ -184,6 +184,8 @@ func run(ctx context.Context, args []string) error {
 				return requireMain(ctx, root)
 			}, func() error { return compileProject(ctx, root, bin) })
 			err = opts.Redact(err)
+		} else if cache != nil {
+			initial, err = initialDevBuild(root, cache, func() error { return projectBuild(ctx, root, bin, cache) })
 		} else {
 			err = projectBuild(ctx, root, bin, cache)
 		}
@@ -196,12 +198,6 @@ func run(ctx context.Context, args []string) error {
 			}
 			fmt.Println("OK", root)
 			return nil
-		}
-		if cache != nil {
-			initial, err = devFingerprint(root, cache)
-			if err != nil {
-				return err
-			}
 		}
 		return serve(ctx, root, bin, *addr, initial, cache)
 	default:
@@ -239,6 +235,29 @@ func printRoutes(dir, root string, ids []string) error {
 		}
 	}
 	return nil
+}
+
+// Record inputs before reading them. Edits during compilation must trigger
+// the first reload even when the dependency list is initially unknown.
+func initialDevBuild(root string, cache *build.ViewCache, compile func() error) (string, error) {
+	start, err := fingerprint(root)
+	if err != nil {
+		return "", err
+	}
+	snapshots := map[string]string{}
+	cache.OnLibrary = func(dir string) error {
+		hash, err := fingerprint(dir)
+		snapshots[dir] = hash
+		return err
+	}
+	defer func() { cache.OnLibrary = nil }()
+	if err := compile(); err != nil {
+		return "", err
+	}
+	for _, dir := range cache.LibraryRoots() {
+		start += snapshots[dir]
+	}
+	return start, nil
 }
 
 func devFingerprint(root string, cache *build.ViewCache) (string, error) {

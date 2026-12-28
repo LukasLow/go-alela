@@ -205,18 +205,11 @@ func (g *generator) generate() error {
 			}
 		}
 		fmt.Fprintf(&handlers, "%q:live.LoadedPage(%s,%s", route.Name, loader, name)
-		for dir := filepath.Dir(route.File); dir != g.site.Dir && dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-			layout := filepath.Join(dir, "+layout.alela")
-			info, err := os.Lstat(layout)
-			if os.IsNotExist(err) {
-				continue
-			}
-			if err != nil {
-				return err
-			}
-			if !info.Mode().IsRegular() {
-				return fmt.Errorf("invalid layout %s", layout)
-			}
+		layouts, err := routeLayouts(g.site, route)
+		if err != nil {
+			return err
+		}
+		for _, layout := range layouts {
 			fn, ok := g.layouts[layout]
 			if !ok {
 				fn = fmt.Sprintf("alelaLayout%d", len(g.layouts))
@@ -238,4 +231,24 @@ func (g *generator) generate() error {
 		return err
 	}
 	return write(filepath.Join(g.dir, "registry.go"), out)
+}
+
+// Keep layout selection identical for generation and library auditing.
+func routeLayouts(site routes.Site, route routes.Route) ([]string, error) {
+	var layouts []string
+	for dir := filepath.Dir(route.File); dir != site.Dir && dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+		layout := filepath.Join(dir, "+layout.alela")
+		info, err := os.Lstat(layout)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("invalid layout %s", layout)
+		}
+		layouts = append(layouts, layout)
+	}
+	return layouts, nil
 }

@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/LukasLow/go-alela/pkg/compiler"
+	"github.com/LukasLow/go-alela/pkg/routes"
 )
 
 // Library describes a source module. A manifest is an explicit public API. Other components stay module-private.
@@ -136,7 +137,9 @@ func (l *libraries) load(module string) (*Library, error) {
 		return nil, err
 	}
 	if l.cache != nil {
-		l.cache.watchLibrary(dir)
+		if err := l.cache.watchLibrary(dir); err != nil {
+			return nil, err
+		}
 	}
 	lib, err := ReadLibrary(dir)
 	if err != nil {
@@ -222,7 +225,8 @@ func (g *generator) resolve(owner string) compiler.Resolver {
 
 // Stage assembled library templates alongside the site's authored inputs so
 // strict checks see the same sections and asset URLs as the renderer.
-func stageLibraries(ctx context.Context, root, site string) error {
+func stageLibraries(ctx context.Context, root string, input routes.Site) error {
+	site := input.Dir
 	l := newLibraries(ctx, root, site, nil)
 	l.audit = filepath.Join(site, "components", "_libraries")
 	g := generator{libs: l, pkg: "audit", external: map[string]bool{}}
@@ -237,5 +241,24 @@ func stageLibraries(ctx context.Context, root, site string) error {
 	if err := visitComponents(filepath.Join(site, "components"), scan); err != nil {
 		return err
 	}
-	return walk(filepath.Join(site, "routes"), ".alela", func(path string) error { return scan(path, false) })
+	seen := map[string]bool{}
+	for _, route := range input.Routes {
+		if route.Kind == "api" {
+			continue
+		}
+		layouts, err := routeLayouts(input, route)
+		if err != nil {
+			return err
+		}
+		for _, file := range append(layouts, route.File) {
+			if seen[file] {
+				continue
+			}
+			seen[file] = true
+			if err := scan(file, false); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
