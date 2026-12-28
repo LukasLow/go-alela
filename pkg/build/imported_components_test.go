@@ -103,14 +103,16 @@ func TestNativeLibrary(t *testing.T) {
 	put("ui/components/Unused.alela", "{broken")
 	put("ui/assets/icon.txt", "asset")
 	put("app/alela/components/www/Badge.alela", "<b>local</b>")
-	put("app/alela/routes/www/+page.alela", `<use>ui "example.test/ui"</use><ui.Card><Badge/></ui.Card>`)
+	put("app/alela/components/www/Panel.alela/view.html", `<use>ui "example.test/ui"</use><ui.Card><Badge/></ui.Card>`)
+	put("app/alela/components/www/Panel.alela/client.js", "root.dataset.panel='ready'")
+	put("app/alela/routes/www/+page.alela", `<Panel/>`)
 	if err := Bundle(t.Context(), root); err != nil {
 		t.Fatal(err)
 	}
 	put("app/main_test.go", `package main
 import("testing";"net/http/httptest";"strings";"example.test/app/alela")
 func TestPage(t *testing.T){
- for path,wants:=range map[string][]string{"/":{"<b>private</b>","<b>local</b>","root.hidden=false","article[data-"},"/static/lib/example.test/ui/assets/icon.txt":{"asset"}} {
+ for path,wants:=range map[string][]string{"/":{"<b>private</b>","<b>local</b>","root.hidden=false","root.dataset.panel","article[data-"},"/static/lib/example.test/ui/assets/icon.txt":{"asset"}} {
  w:=httptest.NewRecorder()
  alela.Handler().ServeHTTP(w,httptest.NewRequest("GET","http://localhost"+path,nil))
  for _,want:=range wants{if w.Code!=200||!strings.Contains(w.Body.String(),want){t.Fatalf("missing %q: %d %q",want,w.Code,w.Body.String())}}

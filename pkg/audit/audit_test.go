@@ -131,3 +131,9 @@ func TestMarkupKeepsOffsetsForUnicodeAndPartialTags(t *testing.T) {
 		t.Fatal("partial HTML should not panic")
 	}
 }
+
+func TestDottedCustomElementAudit(t *testing.T) {
+	if componentTag("my-widget.v2") || !componentTag("ui.Button") {
+		t.Fatal("expected only ui.Button to be a component")
+	}
+}

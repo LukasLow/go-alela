@@ -82,13 +82,24 @@ func ValidLibraryModule(module string) bool {
 	return libraryModuleName.MatchString(module) && !strings.Contains(module, "...") && filepath.IsLocal(module)
 }
 
+type isolatedLibraryWorkspace struct{}
+
+// WithoutLibraryWorkspace resolves template imports using the application's
+// go.mod even if the caller runs inside an unrelated workspace.
+func WithoutLibraryWorkspace(ctx context.Context) context.Context {
+	return context.WithValue(ctx, isolatedLibraryWorkspace{}, true)
+}
+
 // LibraryDir only queries modules in the application's existing Go build list.
 func LibraryDir(ctx context.Context, root, module string) (string, error) {
 	if !ValidLibraryModule(module) {
-		return "", fmt.Errorf("invalid library module %q", module)
+		return "", fmt.Errorf("invalid library module path in <use>")
 	}
 	cmd := exec.CommandContext(ctx, "go", "list", "-mod=readonly", "-m", "-json", module)
 	cmd.Dir = root
+	if ctx.Value(isolatedLibraryWorkspace{}) == true {
+		cmd.Env = append(cmd.Environ(), "GOWORK=off")
+	}
 	data, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("cannot resolve %s in %s (use alela add or check go.work): %w", module, root, err)

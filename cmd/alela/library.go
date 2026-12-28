@@ -82,10 +82,13 @@ func changeLibrary(ctx context.Context, root, op, spec string) error {
 		return fmt.Errorf("%s is not installed: %w", module, err)
 	}
 	if op == "remove" {
-		if _, err := moduleCommand(ctx, root, "mod", "edit", "-droprequire="+module); err != nil {
+		// A module can still be imported by Go code, including tagged files.
+		// Let Go compute the remaining requirements from the full import graph.
+		if err := os.Remove(marker); err != nil {
 			return err
 		}
-		return os.Remove(marker)
+		fmt.Println("Removed the UI registration. Run go mod tidy to prune unused dependencies.")
+		return nil
 	}
 	if !pinned {
 		spec += "@latest"

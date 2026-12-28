@@ -183,6 +183,7 @@ func run(ctx context.Context, args []string) error {
 				}
 				return requireMain(ctx, root)
 			}, func() error { return compileProject(ctx, root, bin) })
+			err = opts.Redact(err)
 		} else {
 			err = projectBuild(ctx, root, bin, cache)
 		}

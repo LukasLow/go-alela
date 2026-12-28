@@ -111,7 +111,7 @@ func (p *compiler) body(end string, depth int) error {
 			p.literal("</" + name + ">")
 			return nil
 		case p.take("<"):
-			if err := p.element(depth); err != nil {
+			if err := p.element(depth, end); err != nil {
 				return err
 			}
 		case p.take("{"):
@@ -233,14 +233,30 @@ func (p *compiler) body(end string, depth int) error {
 	return nil
 }
 
-func (p *compiler) element(depth int) error {
+// IsComponentTag distinguishes renderer calls from markup, including custom
+// elements with dotted names. Qualified calls need a Go alias and export.
+func IsComponentTag(name string) bool {
+	initial, _ := utf8.DecodeRuneInString(name)
+	if unicode.IsUpper(initial) {
+		return true
+	}
+	alias, member, dotted := strings.Cut(name, ".")
+	first, _ := utf8.DecodeRuneInString(member)
+	return dotted && validName(alias) && unicode.IsUpper(first)
+}
+
+func (p *compiler) element(depth int, parent string) error {
 	name := p.name()
 	initial, _ := utf8.DecodeRuneInString(name)
 	if !unicode.IsLetter(initial) {
 		return p.fail("invalid tag name %q", name)
 	}
 	alias, member, qualified := strings.Cut(name, ".")
-	component := unicode.IsUpper(initial) || qualified
+	component := IsComponentTag(name)
+	// Aliases are file-scoped, including declarations after the call.
+	if qualified && !p.collecting && p.aliases[alias] != "" && !component {
+		return p.fail("expected an exported component name in %q", name)
+	}
 	tag := strings.ToLower(name)
 	raw := false
 	switch tag {
@@ -249,7 +265,8 @@ func (p *compiler) element(depth int) error {
 	}
 	p.space()
 	// SVG use elements with attributes or nested inside svg remain markup.
-	if name == "use" && depth == 0 && p.take(">") {
+	// Folder components with client.js have one extra generated scope.
+	if name == "use" && (depth == 0 || depth == 1 && parent == "/alela-scope") && p.take(">") {
 		block, err := p.until("</use>")
 		if err != nil {
 			return err

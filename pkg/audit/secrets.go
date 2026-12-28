@@ -90,3 +90,16 @@ func (s secretSet) in(r io.Reader) (bool, error) {
 		copy(buffer[:carry], buffer[end-carry:end])
 	}
 }
+
+// Redact applies the audit's diagnostic policy to failures that occur while
+// staging release inputs, before a checker has been constructed.
+func (o Options) Redact(err error) error {
+	if err == nil {
+		return nil
+	}
+	secrets, envErr := environment(o.SecretEnv)
+	if envErr != nil {
+		return envErr
+	}
+	return redact(err, secrets)
+}

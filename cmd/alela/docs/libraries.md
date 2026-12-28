@@ -70,9 +70,9 @@ that file. The same export can have different aliases in different files.
 
 Run `alela bundle` and `alela check --strict`. To upgrade, use
 `alela update example.org/design@v1.3.0` or omit the version for latest.
-After removing references, `alela remove example.org/design` drops the
-requirement and the tagged import. It preserves local replace directives.
-Run `go mod tidy` to reconcile other dependencies.
+After removing template references, `alela remove example.org/design` deletes
+the tagged import. Run `go mod tidy` to drop the requirement if no Go package
+still imports it. Local replace directives are preserved.
 
 ## Assets and trust
 

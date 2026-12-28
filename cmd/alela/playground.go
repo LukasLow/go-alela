@@ -93,7 +93,7 @@ func libraryGuide(ctx context.Context, root, op, addr string, out io.Writer) err
 	if err = os.WriteFile(filepath.Join(app, "alela/static/www/style.css"), []byte(playgroundCSS), 0644); err != nil {
 		return err
 	}
-	return run(ctx, []string{"dev", "-addr", addr, app})
+	return run(build.WithoutLibraryWorkspace(ctx), []string{"dev", "-addr", addr, app})
 }
 
 const playgroundCSS = `

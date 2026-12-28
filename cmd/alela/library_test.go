@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -74,6 +76,9 @@ func TestLibraryLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	must("remove", "example.test/ui")
+	if _, err := moduleCommand(ctx, app, "mod", "tidy"); err != nil {
+		t.Fatal(err)
+	}
 	if err := build.Bundle(ctx, app); err == nil {
 		t.Fatal("removed module resolved")
 	}
@@ -97,5 +102,91 @@ func TestLibraryDocs(t *testing.T) {
 		if !strings.Contains(out.String(), part) {
 			t.Errorf("missing %s", part)
 		}
+	}
+}
+
+func TestStrictLibraryDiagnostic(t *testing.T) {
+	const key = "ALELA_TEST_REDACTION"
+	if os.Getenv("ALELA_TEST_CHECK_CHILD") == "1" {
+		os.Args = []string{"alela", "check", "--strict", "--secret-env", key}
+		main()
+		return
+	}
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "off")
+	app := filepath.Join(t.TempDir(), "app")
+	if err := initProject(t.Context(), app, false); err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"syntheticSecretValue428", `syntheticSecret"Value428`} {
+		src := `<use>ui ` + strconv.Quote("example.test/"+value) + `</use><ui.Button/>`
+		if err := os.WriteFile(filepath.Join(app, "alela/routes/www/+page.alela"), []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestStrictLibraryDiagnostic$")
+		cmd.Dir = app
+		cmd.Env = append(cmd.Environ(), "ALELA_TEST_CHECK_CHILD=1", key+"="+value)
+		output, err := cmd.CombinedOutput()
+		if err == nil || bytes.Contains(output, []byte("syntheticSecret")) || (!bytes.Contains(output, []byte("diagnostic redacted")) && !bytes.Contains(output, []byte("invalid library module path"))) {
+			t.Fatalf("expected a redacted error, got %v: %s", err, output)
+		}
+	}
+}
+
+func TestRemoveRetainsGoImport(t *testing.T) {
+	t.Setenv("GOPROXY", "off")
+	t.Setenv("GOWORK", "off")
+	ctx := t.Context()
+	base := t.TempDir()
+	app, ui := filepath.Join(base, "app"), filepath.Join(base, "ui")
+	if err := initLibrary(ui, "example.test/ui"); err != nil {
+		t.Fatal(err)
+	}
+	if err := initProject(ctx, app, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := moduleCommand(ctx, app, "mod", "edit", "-replace=example.test/ui=../ui", "-require=example.test/ui@v0.0.0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(app, "helper.go"), []byte("package main\nimport _ \"example.test/ui\"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range []string{"add", "remove"} {
+		spec := "example.test/ui"
+		if op == "add" {
+			spec += "@v0.0.0"
+		}
+		if err := changeLibrary(ctx, app, op, spec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := moduleCommand(ctx, app, "build", "-mod=readonly", "-o", filepath.Join(base, "app.exe"), "."); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPlaygroundWorkspace(t *testing.T) {
+	t.Setenv("GOPROXY", "off")
+	base := t.TempDir()
+	ui := filepath.Join(base, "ui")
+	other := filepath.Join(base, "other")
+	if err := initLibrary(ui, "example.test/ui"); err != nil {
+		t.Fatal(err)
+	}
+	if err := initLibrary(other, "example.test/other"); err != nil {
+		t.Fatal(err)
+	}
+	work := filepath.Join(base, "go.work")
+	if err := os.WriteFile(work, []byte("go 1.27.4\nuse ./other\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOWORK", work)
+	// Stop before opening a listener and prove the requested view was compiled.
+	if err := os.WriteFile(filepath.Join(ui, "components/Button.alela"), []byte("<OnlyInRequestedLibrary/>"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	err := run(t.Context(), []string{"playground", "-addr", "invalid", ui})
+	if err == nil || !strings.Contains(err.Error(), "does not export OnlyInRequestedLibrary") {
+		t.Fatalf("wrong preview module: %v", err)
 	}
 }

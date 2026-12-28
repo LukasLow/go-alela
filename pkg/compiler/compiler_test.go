@@ -181,7 +181,7 @@ func TestLibrarySyntax(t *testing.T) {
 		t.Fatal("resolved a literal")
 	}
 	for _, bad := range []string{`<ui.Button/>`, `<use>ui "m/a"
-ui "m/b"</use>`, `<use>ui unquoted</use>`, `<use>ui "m/a"</use><ui.X.Y/>`, `<use>ui "m/a"</use><ui.Button></Button>`} {
+ui "m/b"</use>`, `<use>ui unquoted</use>`, `<use>ui "m/a"</use><ui.button/>`, `<ui.button/><use>ui "m/a"</use>`, `<use>ui "m/a"</use><ui.X.Y/>`, `<use>ui "m/a"</use><ui.Button></Button>`} {
 		if _, err := CompileWebResolved("bad", []byte(bad), "app", "Page", nil, resolve); err == nil {
 			t.Errorf("accepted %q", bad)
 		}
@@ -190,5 +190,13 @@ ui "m/b"</use>`, `<use>ui unquoted</use>`, `<use>ui "m/a"</use><ui.X.Y/>`, `<use
 _ = fmt.Sprint(1)</go><slot/><script>const text="<slot/>"</script>{@render footer}`))
 	if err != nil || strings.Join(d.Slots, ",") != "children,footer" {
 		t.Fatalf("description: %+v %v", d, err)
+	}
+}
+
+func TestDottedCustomElement(t *testing.T) {
+	source := `<my-widget.v2></my-widget.v2>`
+	code, err := CompileWeb("view", []byte(source), "app", "View")
+	if err != nil || !strings.Contains(string(code), source) {
+		t.Fatalf("lost custom element: %v %s", err, code)
 	}
 }
