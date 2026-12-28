@@ -153,3 +153,42 @@ func TestOrder(t *testing.T) {
 		t.Fatalf("%v\n%s\n%s", err, out, code)
 	}
 }
+
+func TestLibrarySyntax(t *testing.T) {
+	resolve := func(module, name string) (string, error) {
+		if module == "" {
+			return name, nil
+		}
+		return "From" + strings.Split(module, "/")[1] + name, nil
+	}
+	source := `<use>
+ ui "example.test/Design"
+ admin "example.test/Admin"
+</use>
+<ui.Button><admin.Button/><Button/></ui.Button>
+<svg><use href="#arrow"/></svg>
+<!-- <ui.Ghost/> --><script>const text = "<ui.Ghost/>"</script>`
+	code, err := CompileWebResolved("page", []byte(source), "app", "Page", nil, resolve)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"FromDesignButton(", "FromAdminButton(", "Button(w,", "<use href="} {
+		if !strings.Contains(string(code), part) {
+			t.Fatalf("missing %s: %s", part, code)
+		}
+	}
+	if strings.Contains(string(code), "FromDesignGhost") {
+		t.Fatal("resolved a literal")
+	}
+	for _, bad := range []string{`<ui.Button/>`, `<use>ui "m/a"
+ui "m/b"</use>`, `<use>ui unquoted</use>`, `<use>ui "m/a"</use><ui.X.Y/>`, `<use>ui "m/a"</use><ui.Button></Button>`} {
+		if _, err := CompileWebResolved("bad", []byte(bad), "app", "Page", nil, resolve); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+	d, err := Describe("Card", []byte(`<go>import "fmt"
+_ = fmt.Sprint(1)</go><slot/><script>const text="<slot/>"</script>{@render footer}`))
+	if err != nil || strings.Join(d.Slots, ",") != "children,footer" {
+		t.Fatalf("description: %+v %v", d, err)
+	}
+}

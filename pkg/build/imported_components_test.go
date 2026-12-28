@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/LukasLow/go-alela/pkg/compiler"
@@ -76,5 +77,79 @@ func TestPage(t *testing.T){
 `)
 	if err := command(t.Context(), root, []string{"GOWORK=off", "GOPROXY=off"}, "test", "."); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestNativeLibrary(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOPROXY", "off")
+	framework, _ := filepath.Abs("../..")
+	base := t.TempDir()
+	root := filepath.Join(base, "app")
+	put := func(path, s string) {
+		t.Helper()
+		if err := write(filepath.Join(base, path), []byte(s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("app/go.mod", "module example.test/app\n\ngo 1.27.4\nrequire (\n github.com/LukasLow/go-alela v0.0.0\n example.test/ui v0.0.0\n)\nreplace github.com/LukasLow/go-alela => "+strconv.Quote(filepath.ToSlash(framework))+"\nreplace example.test/ui => ../ui\n")
+	put("app/main.go", "package main\nfunc main(){}")
+	put("ui/go.mod", "module example.test/ui\ngo 1.27.4\n")
+	put("ui/alela.lib.json", `{"version":1,"exports":["Card","Unused"]}`)
+	put("ui/components/Card.alela/view.html", `<article><Badge/><slot/></article>`)
+	put("ui/components/Card.alela/style.css", "article { color: red }")
+	put("ui/components/Card.alela/client.js", "root.hidden=false")
+	put("ui/components/internal/Badge.alela", "<b>private</b>")
+	put("ui/components/Unused.alela", "{broken")
+	put("ui/assets/icon.txt", "asset")
+	put("app/alela/components/www/Badge.alela", "<b>local</b>")
+	put("app/alela/routes/www/+page.alela", `<use>ui "example.test/ui"</use><ui.Card><Badge/></ui.Card>`)
+	if err := Bundle(t.Context(), root); err != nil {
+		t.Fatal(err)
+	}
+	put("app/main_test.go", `package main
+import("testing";"net/http/httptest";"strings";"example.test/app/alela")
+func TestPage(t *testing.T){
+ for path,wants:=range map[string][]string{"/":{"<b>private</b>","<b>local</b>","root.hidden=false","article[data-"},"/static/lib/example.test/ui/assets/icon.txt":{"asset"}} {
+ w:=httptest.NewRecorder()
+ alela.Handler().ServeHTTP(w,httptest.NewRequest("GET","http://localhost"+path,nil))
+ for _,want:=range wants{if w.Code!=200||!strings.Contains(w.Body.String(),want){t.Fatalf("missing %q: %d %q",want,w.Code,w.Body.String())}}
+ }}
+`)
+	if err := command(t.Context(), root, nil, "test", "."); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLibraryBoundaries(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOPROXY", "off")
+	root := t.TempDir()
+	put := func(path, s string) {
+		t.Helper()
+		if err := write(filepath.Join(root, path), []byte(s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("go.mod", "module example.test/ui\ngo 1.27.4\n")
+	put("alela.lib.json", `{"version":1,"exports":["Card"]}`)
+	put("components/Card.alela", "<Private/>")
+	put("components/internal/Private.alela", "<Card/>")
+	for _, tc := range []struct{ name, want string }{
+		{"Card", "cyclic library reference"}, {"Private", "does not export"}, {"Missing", "does not export"},
+	} {
+		g := generator{libs: newLibraries(t.Context(), root, t.TempDir(), nil), pkg: "site", dir: t.TempDir()}
+		if _, err := g.resolve("")("example.test/ui", tc.name); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+	}
+	put("alela.lib.json", `{"version":1,"exports":["Private"]}`)
+	if _, err := ReadLibrary(root); err == nil {
+		t.Error("allowed internal export")
+	}
+	for _, input := range []string{"../ui", "example.test/../foo", "./...", "-json", "all", "ui@latest", "example.test/ui@v1"} {
+		if ValidLibraryModule(input) {
+			t.Errorf("accepted %q", input)
+		}
 	}
 }

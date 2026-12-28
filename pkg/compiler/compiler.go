@@ -16,26 +16,36 @@ import (
 // func(w io.Writer, r *http.Request, props map[string]any) error.
 // Templates contain executable Go code and must come from trusted authors.
 func Compile(filename string, source []byte, packageName, functionName string) ([]byte, error) {
-	return compile(filename, source, packageName, functionName, false, nil)
+	return compile(filename, source, packageName, functionName, false, nil, nil)
 }
 
 // CompileWeb binds trusted script and style elements to the response nonce.
 func CompileWeb(filename string, source []byte, packageName, functionName string) ([]byte, error) {
-	return compile(filename, source, packageName, functionName, true, nil)
+	return compile(filename, source, packageName, functionName, true, nil, nil)
 }
 
 // CompileWebModules records external browser modules referenced by script tags.
 func CompileWebModules(filename string, source []byte, packageName, functionName string, modules map[string]bool) ([]byte, error) {
-	return compile(filename, source, packageName, functionName, true, modules)
+	return compile(filename, source, packageName, functionName, true, modules, nil)
 }
-func compile(filename string, source []byte, packageName, functionName string, web bool, modules map[string]bool) ([]byte, error) {
+
+// Resolver maps a component in a module (empty for local tags) to its renderer.
+type Resolver func(module, component string) (string, error)
+
+// CompileWebResolved resolves component references while emitting a web view.
+func CompileWebResolved(filename string, source []byte, pkg, name string, modules map[string]bool, resolve Resolver) ([]byte, error) {
+	return compile(filename, source, pkg, name, true, modules, resolve)
+}
+
+func compile(filename string, source []byte, packageName, functionName string, web bool, modules map[string]bool, resolve Resolver) ([]byte, error) {
 	if !validName(packageName) || !validName(functionName) || functionName == "init" {
 		return nil, fmt.Errorf("%s: invalid package or renderer name", filename)
 	}
 	if !utf8.Valid(source) {
 		return nil, fmt.Errorf("%s: invalid UTF-8", filename)
 	}
-	p := &compiler{external: modules, code: new(strings.Builder), web: web, collecting: true, file: filename, src: string(source), imports: map[string]string{}, authoredImports: map[string]bool{}, names: map[string]bool{}}
+	p := newCompiler(filename, source)
+	p.web, p.external, p.resolve = web, modules, resolve
 	if err := p.body("", 0); err != nil {
 		return nil, err
 	}
@@ -63,7 +73,30 @@ func compile(filename string, source []byte, packageName, functionName string, w
 	return formatted, nil
 }
 
+// Description contains the declarations and slot names of a component.
+type Description struct{ Props, Slots []string }
+
+// Describe uses the template parser so comments and script strings do not
+// masquerade as public slots or prop declarations.
+func Describe(filename string, source []byte) (Description, error) {
+	var d Description
+	p := newCompiler(filename, source)
+	p.description = &d
+	err := p.body("", 0)
+	return d, err
+}
+
+func newCompiler(filename string, source []byte) *compiler {
+	return &compiler{
+		file: filename, src: string(source), collecting: true, code: new(strings.Builder),
+		imports: map[string]string{}, authoredImports: map[string]bool{}, names: map[string]bool{},
+	}
+}
+
 type compiler struct {
+	description                        *Description
+	resolve                            Resolver
+	aliases                            map[string]string
 	external                           map[string]bool
 	wasmScript                         bool
 	web                                bool
@@ -172,6 +205,9 @@ func (p *compiler) goBlock(s string) error {
 	return nil
 }
 func (p *compiler) propsBlock(s string) error {
+	if p.description != nil {
+		p.description.Props = append(p.description.Props, strings.TrimSpace(s))
+	}
 	if p.collecting {
 		return nil
 	}
