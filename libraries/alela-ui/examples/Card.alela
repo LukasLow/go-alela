@@ -1,0 +1,1 @@
+<ui.Card title="Release notes"><ui.Badge>New</ui.Badge><p>Share one design system across your apps.</p>{#snippet footer}<ui.Button>Read more</ui.Button>{/snippet}</ui.Card>

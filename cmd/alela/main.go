@@ -26,6 +26,12 @@ import (
 const usage = `Alela Go · web compiler
   alela docs [TOPIC]
   alela init [--multi-host] [DIR]
+  alela init --lib [--module PATH] [DIR]
+  alela add MODULE[@VERSION]
+  alela update MODULE[@VERSION]
+  alela remove MODULE
+  alela libdocs [DIR]
+  alela playground [-addr 127.0.0.1:8080] [DIR]
   alela bundle [DIR]
   alela new NAME
   alela routes [DIR]
@@ -56,8 +62,11 @@ func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet(op, flag.ContinueOnError)
 	addr := flags.String("addr", "127.0.0.1:8080", "listen address")
 	output := flags.String("o", "", "output path")
-	var multiHost bool
+	var multiHost, library bool
+	var module string
 	if op == "init" {
+		flags.BoolVar(&library, "lib", false, "create a component library")
+		flags.StringVar(&module, "module", "", "library module path")
 		flags.BoolVar(&multiHost, "multi-host", false, "create www, app and api sites for localhost")
 	}
 	var strict bool
@@ -77,6 +86,13 @@ func run(ctx context.Context, args []string) error {
 	}
 	if flags.NArg() > 1 {
 		return fmt.Errorf("provide one website directory after the flags")
+	}
+	if op == "add" || op == "update" || op == "remove" {
+		root, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		return changeLibrary(ctx, root, op, flags.Arg(0))
 	}
 	root := flags.Arg(0)
 	if op == "new" {
@@ -104,7 +120,15 @@ func run(ctx context.Context, args []string) error {
 		}
 	}
 	switch op {
+	case "playground", "libdocs":
+		return libraryGuide(ctx, root, op, *addr, os.Stdout)
 	case "init":
+		if library && multiHost || !library && module != "" {
+			return fmt.Errorf("use --module with --lib, and --multi-host separately")
+		}
+		if library {
+			return initLibrary(root, module)
+		}
 		return initProject(ctx, root, multiHost)
 	case "bundle":
 		return build.Bundle(ctx, root)
@@ -150,12 +174,6 @@ func run(ctx context.Context, args []string) error {
 		}
 		bin := filepath.Join(dir, "server.exe")
 		var initial string
-		if cache != nil {
-			initial, err = fingerprint(root)
-			if err != nil {
-				return err
-			}
-		}
 		if strict && project {
 			err = build.CheckProject(ctx, root, func() error {
 				if err := build.WithProjectInputs(ctx, root, func(dir, _ string, ids []string) error {
@@ -177,6 +195,12 @@ func run(ctx context.Context, args []string) error {
 			}
 			fmt.Println("OK", root)
 			return nil
+		}
+		if cache != nil {
+			initial, err = devFingerprint(root, cache)
+			if err != nil {
+				return err
+			}
 		}
 		return serve(ctx, root, bin, *addr, initial, cache)
 	default:
@@ -216,6 +240,25 @@ func printRoutes(dir, root string, ids []string) error {
 	return nil
 }
 
+func devFingerprint(root string, cache *build.ViewCache) (string, error) {
+	result, err := fingerprint(root)
+	if err != nil {
+		return "", err
+	}
+	for _, dir := range cache.LibraryRoots() {
+		hash, err := fingerprint(dir)
+		if os.IsNotExist(err) {
+			result += dir + "-missing"
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		result += hash
+	}
+	return result, nil
+}
+
 func fingerprint(root string) (string, error) {
 	h := sha256.New()
 	err := filepath.WalkDir(root, func(file string, d fs.DirEntry, err error) error {
@@ -237,9 +280,9 @@ func fingerprint(root string) (string, error) {
 		if rel == filepath.Join("alela", "bundle.go") || strings.HasPrefix(name, ".") {
 			return nil
 		}
-		input := strings.HasSuffix(name, ".go") || name == "go.mod" || name == "go.sum" || rel == "site.json"
+		input := strings.HasSuffix(name, ".go") || name == "go.mod" || name == "go.sum" || name == "go.work" || name == "alela.lib.json" || rel == "site.json"
 		if !input {
-			for _, dir := range []string{"alela", "routes", "sites", "components", "server", "static", "wasm"} {
+			for _, dir := range []string{"alela", "routes", "sites", "components", "server", "static", "wasm", "assets", "styles"} {
 				if strings.HasPrefix(rel, dir+string(filepath.Separator)) {
 					input = true
 					break
@@ -306,7 +349,7 @@ func serve(ctx context.Context, root, bin, addr, last string, cache *build.ViewC
 			drain(cmd, done, control)
 			return ctx.Err()
 		case <-ticker.C:
-			next, err := fingerprint(root)
+			next, err := devFingerprint(root, cache)
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				continue

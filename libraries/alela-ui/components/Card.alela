@@ -1,0 +1,6 @@
+<props>title string</props>
+<article>{#if title != ""}<h3>{title}</h3>{/if}<slot/>{@render footer}</article>
+<style>
+article { width: min(100%, 24rem); box-sizing: border-box; padding: 1.5rem; border: 1px solid var(--ui-line, #dce1ed); border-radius: var(--ui-radius, .6rem); background: var(--ui-surface, white) }
+h3 { margin: 0 0 .75rem; font-size: 1.2rem }
+</style>

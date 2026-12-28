@@ -40,14 +40,20 @@ redirects the framework import to its bundled source. Relative local module
 replacements need access to their original directories. Author a Go main
 using `web.Run` for custom middleware and security settings.
 
-## Sharing renderer packages
+## Shared UI libraries
+
+For native source imports in projects with `alela/routes`, run
+`alela docs libraries`. Use a top-level `<use>` declaration and a qualified
+component such as `<ui.Button/>`.
+
+## Sharing precompiled renderer packages
 
 For the init layout, put common components in `alela/components/+shared/`
 for www and app, or in `alela/components/<site>/` for one site. A site-local
 component takes precedence over a shared component with the same name.
 The original layout uses application-level and site-level `components/`.
 A Go import does not discover `.alela` files in `pkg/` or another module,
-and component tags are unqualified Go identifiers, not package selectors.
+and a Go import alone does not register a component namespace.
 
 For trusted single-file server-rendered components, an explicit Go library
 build can generate an exported renderer in an ordinary package using the

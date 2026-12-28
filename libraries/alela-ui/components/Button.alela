@@ -1,0 +1,11 @@
+<props>
+ disabled bool
+ variant string
+</props>
+<button type="button" class={variant} disabled={disabled}><slot/></button>
+<style>
+button { display: inline-flex; gap: .5em; align-items: center; padding: .7em 1.15em; font: inherit; font-weight: 600; cursor: pointer; color: var(--ui-on-primary, white); background: var(--ui-primary, #3156ce); border: 1px solid transparent; border-radius: var(--ui-radius, .6rem) }
+button.secondary { color: var(--ui-primary, #3156ce); background: transparent; border-color: currentColor }
+button:disabled { opacity: .55; cursor: not-allowed }
+button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+</style>

@@ -1,0 +1,1 @@
+<ui.Disclosure title="How do I change the theme?"><p>Override the CSS variables in your application stylesheet.</p></ui.Disclosure>
